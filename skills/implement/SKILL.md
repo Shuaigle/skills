@@ -42,7 +42,7 @@ Report a handoff for each affected project:
 - The checks that passed, remaining blockers, and decisions that may deserve project documentation.
 - Existing project documentation locations, when known; otherwise let `to-docs` discover them.
 
-Then stop and point the user at the next two user-invoked steps:
+Then stop and point the user at the next two steps:
 
 1. `review`, run from a session that did not write this code, preferably on another model.
 2. `to-docs`, once the implementation and review fixes are committed. Pass the project handoff so it can distil the finished work into that project's terms and decision records.
