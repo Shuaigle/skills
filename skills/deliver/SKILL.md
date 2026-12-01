@@ -1,13 +1,13 @@
 ---
 name: deliver
-description: Run one feature end to end — grill, to-spec, optional to-tickets, implement, review in a fresh session, to-docs — keeping each step's own checkpoints.
+description: Run one feature end to end — grill, to-spec, optional to-tickets, implement, review in a fresh session, to-docs — keeping each step's own checkpoints. With Jev on, Jev picks the optional steps.
 argument-hint: "[docs] | <spec issue URL or path to resume>"
 disable-model-invocation: true
 ---
 
 # Deliver
 
-Carry one feature from discussion to documented, reviewed code. This session is the **conductor**: it runs every step except review, and review runs in a session that did not write the code.
+Carry one feature from discussion to documented, reviewed code. This session is the **conductor**: it runs every step except review, and review runs in a session that did not write the code. The steps below are the fixed flow; [Jev](#route-with-jev) can shorten it.
 
 Run each step by reading its `SKILL.md` and following it. Keep every checkpoint inside a step: grill's questions, to-spec's seam check, to-tickets' breakdown approval, review's fix selection, to-docs' one-at-a-time proposals. Skip only a step's closing instruction to stop and point the user at the next step; continue to the next step instead.
 
@@ -32,6 +32,19 @@ Before step 1, or before the first step of a resumed run, ask once whether this 
 4. **Implement** — [implement](../implement/SKILL.md), in this session. With tickets, work them in blocking order. Keep its handoff for steps 5 and 6.
 5. **Review** — in a fresh session, once, after all implementation. See below.
 6. **Docs** — back in this session, run [to-docs](../to-docs/SKILL.md) with the implementation handoff and the review fix commits since the fixed point.
+
+## Route with Jev
+
+When Jev's `skill` decision is on in this conversation, Jev picks which optional steps run. Spec and Implement always run. Send each request below through [Jev's Route](../jev/SKILL.md#route), offering the steps as skill candidates with the descriptions from their `SKILL.md`.
+
+| When | Task summary | Candidates |
+|---|---|---|
+| Before step 1, if the requirement is already stated and the argument is not `docs` | The requirement | `grill` |
+| After step 2 | The spec | `to-tickets`, `review`, `to-docs` |
+
+Run the selected steps and skip the rest; Jev's answer replaces step 3's own decision. State the route in one line; do not ask. When Review is skipped, the final report says the diff is unreviewed.
+
+A request that fails runs every candidate step it covered, with step 3 decided as written. A resumed run sends the second request again for the steps still ahead.
 
 ## Review in a fresh session
 
