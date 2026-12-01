@@ -18,7 +18,7 @@ The default formats belong to the `grill` skill: [CONTEXT-FORMAT](../grill/refer
 
 Resolve the target project, then its vocabulary and decision roles, with [DOCUMENTATION-LOCATIONS.md](../grill/references/DOCUMENTATION-LOCATIONS.md). Use the implementation handoff when available. Where a role is filled, run its keep test against those files. Opening a home for an empty role is a change like any other: propose it and wait.
 
-Start by naming the target repo and the files and format chosen for each role, one line per role. For cross-repo work, give each project its own mapping. Where you landed anywhere but the defaults, or where a role has no home at all, stop there and let the user confirm the reading before you prune. Read the wrong files and every proposal after it is wrong too.
+Start by naming the target repo and, one line per role, the files and format chosen and whether the project's instructions carry its [pointer](../grill/references/DOCUMENTATION-LOCATIONS.md#pointers). A missing pointer is one proposal, raised after the pruning proposals. For cross-repo work, give each project its own mapping. Where you landed anywhere but the defaults, or where a role has no home at all, stop there and let the user confirm the reading before you prune. Read the wrong files and every proposal after it is wrong too.
 
 ## The keep tests
 

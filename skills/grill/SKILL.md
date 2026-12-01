@@ -37,7 +37,7 @@ Use an available, permitted question tool for each question. When the decision h
 
 ## The `docs` variant
 
-Maintain the project's vocabulary and decision records as the session runs. Resolve each role with [DOCUMENTATION-LOCATIONS.md](references/DOCUMENTATION-LOCATIONS.md). Create files lazily, only when there is something to write.
+Maintain the project's vocabulary and decision records as the session runs. Resolve each role with [DOCUMENTATION-LOCATIONS.md](references/DOCUMENTATION-LOCATIONS.md). Create files lazily, only when there is something to write; a newly created record needs its [pointer](references/DOCUMENTATION-LOCATIONS.md#pointers).
 
 During the session:
 
