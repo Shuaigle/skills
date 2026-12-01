@@ -64,7 +64,7 @@ Iterate until the user approves the breakdown. This checkpoint edits the breakdo
 
 ### 5. Write the tickets
 
-For GitHub, use one issue per ticket, created in dependency order (blockers first). Use the repo's title convention, or `<feature-slug>: <NN> — <title>`. Resolve each **Blocked by** entry to the returned issue URL. Add native dependencies where supported and report when only body links are available. If the source is local, publish or reuse its byte-identical spec snapshot issue as described in artifact storage, then link it from every ticket.
+For GitHub, use one issue per ticket, created in dependency order (blockers first). Use the repo's title convention, or `<feature-slug>: <NN> — <title>`. Resolve each **Blocked by** entry to the returned issue URL. Add native dependencies where supported and report when only body links are available. When the source is a GitHub issue, attach each ticket to it as a sub-issue where supported. If the source is local, publish or reuse its byte-identical spec snapshot issue as described in artifact storage, then link it from every ticket.
 
 For local output, write one file per ticket under `.scratch/<feature-slug>/<NN>-<slug>.md`, numbered from `01` in dependency order. Each **Blocked by** entry names the local ticket path and title. Ensure `.scratch/` is gitignored. One ticket per issue or file, never a single combined artifact.
 

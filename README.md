@@ -49,7 +49,7 @@ cd skills && ./scripts/link-skills.sh
 | [prototype-logic](./skills/prototype-logic/SKILL.md) | model | 用可操作的單檔 HTML 驗證一個邏輯或狀態模型問題，支援自由操作、重設與情境演練 |
 | [browser-qa](./skills/browser-qa/SKILL.md) | model | 在隔離瀏覽器驗收本機真實流程，記錄預期、實際結果與最小執行證據 |
 | [to-spec](./skills/to-spec/SKILL.md) | user | 把已確認需求收斂成自足、可驗收的 spec；優先更新同功能原票的 spec 區塊並保留人工內容，無原票才新建 issue；無 GitHub 遠端則寫入 `.scratch/<feature>/spec.md` |
-| [to-tickets](./skills/to-tickets/SKILL.md) | user | 把 spec 純轉譯成 tracer-bullet tickets（可工作的縱切）；有 GitHub 遠端就一票一個 issue，否則一票一個本地檔案；保留來源區段與 hash（spec 區塊外文字不影響）、驗收指令、STOP 條件與 blocking 關係 |
+| [to-tickets](./skills/to-tickets/SKILL.md) | user | 把 spec 純轉譯成 tracer-bullet tickets（可工作的縱切）；有 GitHub 遠端就一票一個 issue（來源是 issue 時掛為其 sub-issue），否則一票一個本地檔案；保留來源區段與 hash（spec 區塊外文字不影響）、驗收指令、STOP 條件與 blocking 關係 |
 | [implement](./skills/implement/SKILL.md) | user | 照 spec/tickets 實作：drift check、`tdd`、跑指令驗收、授權後 commit；交接目標 repo、來源、實作 commit 與驗證結果，供獨立 `review` 及 `to-docs` 接續 |
 | [review](./skills/review/SKILL.md) | model | 在沒寫過這段 code 的 session 三軸審 diff（含未 commit 與 untracked）：Spec、Correctness、Standards 分開報告；作者的設計文件只當待驗證的說法；逐條開檔驗證，外部 review 意見也走同一套 |
 | [to-docs](./skills/to-docs/SKILL.md) | user | 從完成的實作脈絡與 commits 蒸餾術語、決策，寫進實作目標專案的既有文檔；支援 issue 或本地規劃來源，文檔獨立 commit |

@@ -84,7 +84,7 @@ Decisions never go in the vocabulary record, and terms never become decision rec
 
 **Terms.** Write each surviving term into the vocabulary record, in the format that record already uses. A term with no counterpart there costs nothing to add. Replacing or merging an existing definition removes one, so propose that and wait. Prefer replacing a term over stacking a near-synonym beside it.
 
-**Decisions.** Take the surviving decisions one at a time. For each, ask the user whether to fold it into a record that already covers the area or to supersede that record outright. Adding a new file destroys nothing, so it needs no approval past the decision to write it, but reach for it only when nothing existing can absorb the decision.
+**Decisions.** Take the surviving decisions one at a time. For each, ask the user whether to fold it into a record that already covers the area or to [supersede](../grill/references/ADR-FORMAT.md#when-a-decision-changes) that record outright. Adding a new file destroys nothing, so it needs no approval past the decision to write it, but reach for it only when nothing existing can absorb the decision.
 
 A run that merges two decision records into one has done more than a run that adds a third.
 
