@@ -10,7 +10,7 @@ Interview me relentlessly about the decisions needed for the current delivery, i
 
 The **frontier** contains the open decisions whose prerequisites are settled. Ask one frontier question at a time, provide your recommended answer, and wait for my answer before continuing. Questions that depend on an unsettled decision wait; do not guess that answer.
 
-Phrase each question in everyday language: state the concrete choice, its effect, and your recommendation. Define a technical term in one sentence when the decision depends on it.
+Phrase each question in everyday language: state the concrete choice, its effect, and your recommendation. Define a technical term in one sentence when the decision depends on it. When my answer names a quality (scalable, clean, the standard way) instead of an outcome, ask what concrete result I want.
 
 When choosing a design, use the [design criteria in codebase-design](../codebase-design/SKILL.md#design-criteria).
 

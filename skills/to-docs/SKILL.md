@@ -62,7 +62,7 @@ Deliver the one you were asked for. "Write up what I just built" asks for step 2
 
 In a standalone run, apply the matching keep test to every term and every decision record, in every context. In a distil run, apply it to the records that work touched: the ones you are about to write into, and the ones governing the same modules.
 
-Check the anchors by looking: does that module still exist, does that term still appear in the code?
+Check the anchors by looking: does that module still exist, does that term still appear in the code? For a decision record, also compare history: when the code it governs changed after the record's last commit, re-read the record against that change. Where history cannot order the two (divergent branches, a shallow clone), report the record as unverified rather than current.
 
 Count what fails and say the number. Then work through them one at a time.
 
