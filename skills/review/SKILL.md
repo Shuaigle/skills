@@ -1,7 +1,6 @@
 ---
 name: review
-description: "Review a diff on spec, correctness, and standards from a session that did not write it, verifying every finding before reporting."
-disable-model-invocation: true
+description: "Review a diff on spec, correctness, and standards. Use when the user asks to review code changes, or hands over review feedback to verify."
 ---
 
 # Review
