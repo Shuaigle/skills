@@ -83,11 +83,14 @@ Reviewed: <date> · <model> · session: fresh | author · reviewer: subagent | i
 ## Set aside
 - `path/file.ts:10` what was set aside. Reason: pre-existing | outside spec | spec gap (which line) | by-design (ADR file) | false (why) | conflicts with decision (where)
 
+## Not checked
+- what mattered and could not be checked. Reason: unreadable source | check would not run | outside the diff
+
 ## Summary
 Findings per axis, and the worst confirmed finding within each axis.
 ```
 
-Within an axis, list confirmed findings before judgement calls, each group ordered by impact. An axis fails only on a confirmed finding. The change is ready when every axis passes. Leave the axes unranked against each other, so a passing axis cannot hide a failing one.
+Within an axis, list confirmed findings before judgement calls, each group ordered by impact. An axis fails only on a confirmed finding. Omit **Not checked** when nothing was left unchecked. The change is ready when every axis passes. Leave the axes unranked against each other, so a passing axis cannot hide a failing one.
 
 ## 6. After the report
 
