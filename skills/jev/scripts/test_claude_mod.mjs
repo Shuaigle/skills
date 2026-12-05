@@ -25,9 +25,10 @@ function host(options = {}) {
     options: ['default', 'sonnet', 'opus', 'haiku', 'best', 'opusplan', 'opus[1m]'] }];
   let key = options.key === undefined ? 'synthetic-test-key' : options.key;
   const store = options.store ?? new Map();
+  let session = options.session ?? 'session-a';
   const $ = {
     plugin: { root: '/test/plugin' },
-    session: { id: async () => options.session ?? 'session-a' },
+    session: { id: async () => session },
     // The plugin store outlives sessions; hosts that share one Map stand for later sessions.
     store: {
       get: async name => { if (options.storeFails) throw new Error('store unavailable'); return store.get(name); },
@@ -68,7 +69,8 @@ function host(options = {}) {
   let started = false;
   const event = (name, e, next = async input => input) => {
     if (name === 'session.start') started = true;
-    if (name === 'session.end') started = false;
+    // A /clear goes on under a new session id and fires no session.start.
+    if (name === 'session.end' && e.reason !== 'clear') started = false;
     const matches = Object.entries(matchers.get(name) ?? {}).every(([field, expected]) =>
       Array.isArray(expected) ? expected.includes(e[field])
         : expected instanceof RegExp ? expected.test(e[field]) : e[field] === expected);
@@ -78,8 +80,8 @@ function host(options = {}) {
     if (!started) await event('session.start', {});
     return event('command.run', { command: name, args, origin: { kind: origin } });
   };
-  return { $, hooks, calls, event, command, state, store, session: options.session ?? 'session-a',
-    rows: value => { rows = value; }, key: value => { key = value; } };
+  return { $, hooks, calls, event, command, state, store, get session() { return session; },
+    moveTo: value => { session = value; }, rows: value => { rows = value; }, key: value => { key = value; } };
 }
 
 // The agent's begin step: the real helper with a stubbed router answer or failure.
@@ -820,6 +822,35 @@ test('separate stores stay isolated and a session end clears cached routing but 
   assert.match((await a.command('status')).text, /skill=off subagent=on/);
   await spawn(a);
   assert.equal(a.calls.processes.length, 2);
+});
+
+test('after a /clear the new session id restores the saved routing and takes the full rules again', async () => {
+  const store = new Map();
+  const h = host({ store });
+  await h.command('on all'); await h.command('exclude fable');
+  await combined(h, briefed('before-clear', prepare(h)), 'low');
+  const submit = async () => (await h.event('prompt.submit', { text: 'Continue' })).context[0];
+  assert.ok(!(await submit()).includes('Explicit user choices'));
+  // Another session saves meanwhile; the cleared conversation reads the store, not its old memory.
+  await host({ store }).command('exclude opus');
+  await h.event('session.end', { reason: 'clear', sessionId: 'session-a' });
+  h.moveTo('session-b');
+  const full = await submit();
+  assert.match(full, allOn);
+  assert.match(full, /Manually excluded models: fable, opus\./);
+  assert.match(full, /Explicit user choices and mandatory skill rules still apply/);
+  assert.ok(full.includes(`python3 '${HELPER}' begin`));
+  assert.ok(full.includes('"session_id":"session-b"') && !full.includes('session-a'));
+  const compact = await submit();
+  assert.ok(!compact.includes('Explicit user choices') && compact.includes('"session_id":"session-b"'));
+  assert.equal((await h.command('status')).text, 'Jev: skill=on subagent=on; unavailable=fable,opus',
+    'the bare /jev still answers and the cleared conversation drops the last spawn evidence');
+  assert.equal(h.calls.commands.length, 1, 'a /clear keeps the /jev registration');
+  assert.equal((await combined(h, briefed('after-clear', prepare(h)), 'low')).model, 'haiku');
+  await h.event('session.end', { reason: 'clear', sessionId: 'session-b' });
+  h.moveTo('session-c');
+  assert.equal((await h.command('off skill')).text, 'Jev: skill=off subagent=on; unavailable=fable,opus');
+  assert.deepEqual(store.get('routing').enabled, ['subagent'], 'a command right after a /clear starts from the saved flags');
 });
 
 test('the last explicit command persists flags and exclusions into later sessions', async () => {
