@@ -162,10 +162,11 @@ function receiptDenial(code, id, expected) {
 }
 
 // Combined routing is agent-prepared; the receipt proves claude_route.py begin ran for this spawn.
-async function claimReceipt($, e, key, effort) {
+// A denial carries the receipt rules: a delegating child never sees the parent's prompt context.
+async function claimReceipt($, e, key, effort, rules) {
   const lines = (typeof e.prompt === 'string' ? e.prompt : '').split('\n')
     .map(line => line.trim()).filter(line => line.startsWith(BRIEF_PREFIX));
-  const refuse = reason => ({ deny: `Jev: combined routing ${reason} ${beginHint($.plugin.root)}` });
+  const refuse = reason => ({ deny: `Jev: combined routing ${reason} ${rules || beginHint($.plugin.root)}`.trimEnd() });
   if (lines.length !== 1) {
     return refuse(lines.length ? `found ${lines.length} "${BRIEF_PREFIX}" lines in this Agent prompt; keep exactly one.`
       : `found no "${BRIEF_PREFIX}" line in this Agent prompt.`);
@@ -240,20 +241,52 @@ export function register(on) {
   const blocked = new Set();
   let lastEvidence, sessionId, root;
   let serveBareCommand = false;
+  // Whether the conversation lacks the full rules: none were sent yet, or a compaction may have dropped them.
+  let needFull = true;
 
   function reset() {
     enabled.clear(); spawns.clear(); unavailable.clear(); agentCalls.clear(); childEfforts.clear();
     pendingSpawns.clear(); blocked.clear(); lastEvidence = undefined; serveBareCommand = false;
-    sessionId = undefined; root = undefined;
+    sessionId = undefined; root = undefined; needFull = true;
   }
 
   function flags() {
     return SCOPES.map(scope => `${scope}=${enabled.has(scope) ? 'on' : 'off'}`).join(' ');
   }
 
+  function excludedList() {
+    return [...unavailable].sort().join(', ') || 'none';
+  }
+
+  function stdinSession() {
+    return sessionId === undefined ? '' : `"session_id":${JSON.stringify(sessionId)},`;
+  }
+
+  // The full rules, recorded as sent; every /jev command and the first prompt that needs them use this.
+  function fullContext() {
+    needFull = false;
+    return context();
+  }
+
+  // Each other prompt: the current state, the spawn command, and a pointer to the full rules.
+  function compactContext() {
+    const state = `JEV_NATIVE_ROUTING ${flags()}. Manually excluded models: ${excludedList()}. `;
+    if (!enabled.size) return `${state}Jev makes no routing decisions; only explicit /jev commands change the flags.`;
+    let rule = 'Choose zero or more optional skills once per independent work unit and reuse the result. ';
+    if (enabled.has('skill') && enabled.has('subagent') && root) {
+      rule = `Before each new non-fork Agent spawn run python3 ${shellQuote(receiptHelper(root))} begin with JSON stdin `
+        + `{${stdinSession()}"original":{...},"request":{...}}, then copy its brief_line, model and effort into the `
+        + 'Agent call; the mod denies a spawn without a matching receipt. ';
+    } else if (enabled.has('subagent')) {
+      rule = 'Native hooks route each new child\'s model and effort; leave Agent.model and Agent.effort unset '
+        + 'unless the user fixed them. ';
+    }
+    return `${state}${rule}Full rules: the last full JEV_NATIVE_ROUTING context.`;
+  }
+
   function context() {
     return `JEV_NATIVE_ROUTING ${flags()}. The main conversation uses the host model setting. `
-      + `Manually excluded models: ${[...unavailable].sort().join(', ') || 'none'}. `
+      + `Manually excluded models: ${excludedList()}. `
       + 'Flags and exclusions persist across sessions until an explicit user command changes them. '
       + 'Exclude every model/effort option in those families from each prepared batch and recheck cached '
       + 'choices before dispatch. Quota for other models is unknown, so keep them eligible. '
@@ -286,9 +319,8 @@ export function register(on) {
 
   function combinedReceipts() {
     if (!enabled.has('skill') || !enabled.has('subagent') || !root) return '';
-    const session = sessionId === undefined ? '' : `"session_id":${JSON.stringify(sessionId)},`;
     return 'The mod enforces combined routing with receipts: before each new non-fork Agent spawn, run '
-      + `python3 ${shellQuote(receiptHelper(root))} begin with JSON stdin {${session}"original":{"model":<planned `
+      + `python3 ${shellQuote(receiptHelper(root))} begin with JSON stdin {${stdinSession()}"original":{"model":<planned `
       + 'model or null>,"effort":<planned effort or null>},"request":<one route.py batch with skill and subagent '
       + 'decisions>}; read its --help for skip_subagent and fields. Put its brief_line verbatim as one line of the '
       + 'Agent prompt, set Agent.model to its model and Agent.effort to its effort, omitting each when null, and have '
@@ -331,7 +363,7 @@ export function register(on) {
       return { text: 'Jev controls require an explicit user command.' };
     }
     const control = parseControl(e.args);
-    if (!control) return { text: USAGE, context: [context()] };
+    if (!control) return { text: USAGE, context: [fullContext()] };
     if (control.action === 'exclude' || control.action === 'include') {
       const keys = control.models.map(exclusionKey);
       const change = list => control.action === 'exclude' ? [...list, ...keys] : list.filter(key => !keys.includes(key));
@@ -340,23 +372,32 @@ export function register(on) {
       unavailable.clear();
       for (const model of models) unavailable.add(model);
       return { text: `${status()}${saved ? '' : '; not saved'}; known aliases and full IDs in a family share its exclusion; inclusion does not verify restored quota.`,
-        context: [context()] };
+        context: [fullContext()] };
     }
-    if (control.action === 'status') return { text: status(), context: [context()] };
+    if (control.action === 'status') return { text: status(), context: [fullContext()] };
     if (control.action === 'on') {
       let keyPresent = false;
       try { keyPresent = !!await $.env.get('JEV_API_KEY'); } catch { /* Keep flags unchanged. */ }
-      if (!keyPresent) return { text: `JEV_API_KEY is missing; ${status()}`, context: [context()] };
+      if (!keyPresent) return { text: `JEV_API_KEY is missing; ${status()}`, context: [fullContext()] };
       for (const scope of control.scopes) enabled.add(scope);
     } else {
       for (const scope of control.scopes) enabled.delete(scope);
     }
     blocked.clear();
     const saved = await saveRouting($, 'enabled', () => [...enabled]);
-    return { text: `${status()}${saved ? '' : '; not saved'}`, context: [context()] };
+    return { text: `${status()}${saved ? '' : '; not saved'}`, context: [fullContext()] };
   });
 
-  on('prompt.submit', ($, e, next) => next({ ...e, context: [...(e.context ?? []), context()] }));
+  // The full rules reach the conversation once, and again after a compaction; all off needs none.
+  on('prompt.submit', ($, e, next) => next({ ...e,
+    context: [...(e.context ?? []), needFull && enabled.size ? fullContext() : compactContext()] }));
+
+  // A precompute installs nothing, and a subagent's compaction leaves the main conversation as it was.
+  on('session.compact', { trigger: ['manual', 'auto', 'plugin'] }, async ($, e, next) => {
+    const result = await next(e);
+    if (e.agentId === undefined && result && !result.skip) needFull = true;
+    return result;
+  });
 
   on('tool.call', { tool: 'Agent' }, async ($, e, next) => {
     const key = spawnKey(e.agentId, e.tool_use_id);
@@ -388,7 +429,7 @@ export function register(on) {
     // A spawn already routed natively before skill was enabled keeps that decision.
     if (enabled.has('skill') && (!state || state.claim)) {
       if (!state) {
-        state = { claim: claimReceipt($, e, key, explicitEffort), reported: false };
+        state = { claim: claimReceipt($, e, key, explicitEffort, combinedReceipts()), reported: false };
         if (key) spawns.set(key, state);
       }
       const claimed = await state.claim;
