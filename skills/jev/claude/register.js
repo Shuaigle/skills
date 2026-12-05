@@ -215,6 +215,14 @@ async function restoreRouting($, enabled, unavailable, blocked) {
   if (!keyPresent) safeLog($, `Jev: JEV_API_KEY is missing; saved ${saved.enabled.join(',')} stays off.`);
 }
 
+// Reads the session's id and restores its saved routing into the given sets.
+async function loadSession($, enabled, unavailable, blocked) {
+  let id;
+  try { id = await $.session.id(); } catch { /* The helper falls back to CLAUDE_CODE_SESSION_ID. */ }
+  await restoreRouting($, enabled, unavailable, blocked);
+  return id;
+}
+
 // Merges one field into the stored record so a command keeps what other sessions saved in the other field.
 async function saveRouting($, field, apply) {
   try {
@@ -239,15 +247,23 @@ export function register(on) {
   const pendingSpawns = new Set();
   // Saved scopes left off at start because JEV_API_KEY was missing.
   const blocked = new Set();
-  let lastEvidence, sessionId, root;
+  let lastEvidence, sessionId, root, loading;
   let serveBareCommand = false;
   // Whether the conversation lacks the full rules: none were sent yet, or a compaction may have dropped them.
   let needFull = true;
+  // Set by session.end: the process may go on under a new session id, and a /clear fires no session.start.
+  let stale = false;
 
-  function reset() {
+  // Forgets the conversation; the plugin root and the /jev registration belong to the process.
+  function forget() {
     enabled.clear(); spawns.clear(); unavailable.clear(); agentCalls.clear(); childEfforts.clear();
-    pendingSpawns.clear(); blocked.clear(); lastEvidence = undefined; serveBareCommand = false;
-    sessionId = undefined; root = undefined; needFull = true;
+    pendingSpawns.clear(); blocked.clear(); lastEvidence = undefined; sessionId = undefined; needFull = true;
+  }
+
+  // The first event after a session.end loads the session that follows; concurrent events share that load.
+  function renew(load) {
+    if (stale) { stale = false; loading = load().then(id => { sessionId = id; }); }
+    return loading;
   }
 
   function flags() {
@@ -338,10 +354,9 @@ export function register(on) {
   }
 
   on('session.start', async ($, e, next) => {
-    reset();
+    forget(); stale = false; serveBareCommand = false;
     root = $.plugin.root;
-    try { sessionId = await $.session.id(); } catch { /* The helper falls back to CLAUDE_CODE_SESSION_ID. */ }
-    await restoreRouting($, enabled, unavailable, blocked);
+    sessionId = await loadSession($, enabled, unavailable, blocked);
     const existing = (await $.command.list()).find(command => command.name === 'jev');
     if (!existing) {
       await $.command.register({ name: 'jev', description: 'Configure Jev routing; settings persist across sessions',
@@ -359,6 +374,7 @@ export function register(on) {
 
   on('command.run', { command: ['jev', 'shuaigle:jev'] }, async ($, e, next) => {
     if (e.command === 'jev' && !serveBareCommand) return next(e);
+    await renew(() => loadSession($, enabled, unavailable, blocked));
     if (!USER_ORIGINS.includes(e.origin?.kind)) {
       return { text: 'Jev controls require an explicit user command.' };
     }
@@ -389,8 +405,10 @@ export function register(on) {
   });
 
   // The full rules reach the conversation once, and again after a compaction; all off needs none.
-  on('prompt.submit', ($, e, next) => next({ ...e,
-    context: [...(e.context ?? []), needFull && enabled.size ? fullContext() : compactContext()] }));
+  on('prompt.submit', async ($, e, next) => {
+    await renew(() => loadSession($, enabled, unavailable, blocked));
+    return next({ ...e, context: [...(e.context ?? []), needFull && enabled.size ? fullContext() : compactContext()] });
+  });
 
   // A precompute installs nothing, and a subagent's compaction leaves the main conversation as it was.
   on('session.compact', { trigger: ['manual', 'auto', 'plugin'] }, async ($, e, next) => {
@@ -407,6 +425,7 @@ export function register(on) {
   });
 
   on('agent.spawn', async ($, e, next) => {
+    await renew(() => loadSession($, enabled, unavailable, blocked));
     if (!enabled.has('subagent')) return next(e);
     if (e.resume) {
       safeLog($, 'Jev subagent: resumed agent keeps its existing model and effort.');
@@ -525,5 +544,7 @@ export function register(on) {
     return yield* next({ ...e, effort: state.effort });
   });
 
-  on('session.end', ($, e, next) => { reset(); return next(e); });
+  // A /clear goes on under a new session id; the next event loads it, because here the id may still be the
+  // ending one and the store reads would spend the short end budget.
+  on('session.end', ($, e, next) => { forget(); stale = true; return next(e); });
 }
