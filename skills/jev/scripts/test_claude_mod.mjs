@@ -25,9 +25,10 @@ function host(options = {}) {
     options: ['default', 'sonnet', 'opus', 'haiku', 'best', 'opusplan', 'opus[1m]'] }];
   let key = options.key === undefined ? 'synthetic-test-key' : options.key;
   const store = options.store ?? new Map();
+  let session = options.session ?? 'session-a';
   const $ = {
     plugin: { root: '/test/plugin' },
-    session: { id: async () => options.session ?? 'session-a' },
+    session: { id: async () => session },
     // The plugin store outlives sessions; hosts that share one Map stand for later sessions.
     store: {
       get: async name => { if (options.storeFails) throw new Error('store unavailable'); return store.get(name); },
@@ -68,7 +69,8 @@ function host(options = {}) {
   let started = false;
   const event = (name, e, next = async input => input) => {
     if (name === 'session.start') started = true;
-    if (name === 'session.end') started = false;
+    // A /clear goes on under a new session id and fires no session.start.
+    if (name === 'session.end' && e.reason !== 'clear') started = false;
     const matches = Object.entries(matchers.get(name) ?? {}).every(([field, expected]) =>
       Array.isArray(expected) ? expected.includes(e[field])
         : expected instanceof RegExp ? expected.test(e[field]) : e[field] === expected);
@@ -78,8 +80,8 @@ function host(options = {}) {
     if (!started) await event('session.start', {});
     return event('command.run', { command: name, args, origin: { kind: origin } });
   };
-  return { $, hooks, calls, event, command, state, store, session: options.session ?? 'session-a',
-    rows: value => { rows = value; }, key: value => { key = value; } };
+  return { $, hooks, calls, event, command, state, store, get session() { return session; },
+    moveTo: value => { session = value; }, rows: value => { rows = value; }, key: value => { key = value; } };
 }
 
 // The agent's begin step: the real helper with a stubbed router answer or failure.
@@ -274,10 +276,74 @@ test('all-off and skill-only native behavior make no model requests', async () =
   const prompt = await h.event('prompt.submit', submitted);
   assert.equal(prompt.text, submitted.text); assert.equal(prompt.context[0], 'existing');
   assert.match(prompt.context[1], /skill=on subagent=off/);
-  assert.match(prompt.context[1], /zero or more optional skills once per/);
-  assert.match(prompt.context[1], /including failures.*continuations/);
-  assert.match(prompt.context[1], /mandatory skill rules/);
+  assert.match(prompt.context[1], /zero or more optional skills once per independent work unit/);
+  const rules = (await h.command('status')).context[0];
+  assert.match(rules, /zero or more optional skills once per/);
+  assert.match(rules, /including failures.*continuations/);
+  assert.match(rules, /mandatory skill rules/);
   assert.equal(h.calls.processes.length, 0);
+});
+
+test('prompts carry the full rules once and again after a main compaction, otherwise the compact state', async () => {
+  const store = new Map();
+  await host({ store }).command('on all');
+  const h = host({ store });
+  await h.event('session.start', {});
+  const submit = async () => (await h.event('prompt.submit', { text: 'Continue' })).context[0];
+  const full = await submit();
+  assert.match(full, allOn);
+  assert.match(full, /one combined Jev batch per child unit/);
+  assert.match(full, /Explicit user choices and mandatory skill rules still apply/);
+  const compact = await submit();
+  assert.match(compact, allOn);
+  assert.match(compact, /Manually excluded models: none\./);
+  assert.ok(compact.includes(`python3 '${HELPER}' begin`));
+  assert.ok(compact.includes('"session_id":"session-a"'));
+  assert.match(compact, /brief_line, model and effort into the Agent call/);
+  assert.match(compact, /denies a spawn without a matching receipt/);
+  assert.match(compact, /Full rules: the last full JEV_NATIVE_ROUTING context\./);
+  assert.ok(compact.length < 500, `compact context is ${compact.length} characters`);
+  assert.equal(await submit(), compact);
+  const compacted = { messages: [] };
+  for (const [trigger, extra, answer] of [
+    ['precompute', {}, compacted],
+    ['auto', {}, { skip: 'nothing to compact' }],
+    ['auto', { agentId: 'child-id' }, compacted],
+  ]) {
+    const e = { trigger, messages: [], ...extra };
+    assert.equal(await h.event('session.compact', e, async () => answer), answer);
+    assert.equal(await submit(), compact, `${trigger} ${JSON.stringify(extra)} keeps the main rules`);
+  }
+  for (const trigger of ['manual', 'auto', 'plugin']) {
+    assert.equal(await h.event('session.compact', { trigger, messages: [] }, async () => compacted), compacted);
+    assert.equal(await submit(), full, `${trigger} compaction sends the full rules again`);
+    assert.equal(await submit(), compact);
+  }
+  assert.equal(h.calls.processes.length, 0); assert.equal(h.calls.claims.length, 0);
+});
+
+test('every /jev command carries the full rules and all-off prompts never do', async () => {
+  const h = host();
+  await h.event('session.start', {});
+  const submit = async () => (await h.event('prompt.submit', { text: 'Continue' })).context[0];
+  const off = await submit();
+  assert.match(off, allOff);
+  assert.match(off, /only explicit \/jev commands change the flags/);
+  assert.ok(off.length < 200, `all-off context is ${off.length} characters`);
+  for (const args of ['on all', 'status', 'exclude fable', 'include fable', 'on task']) {
+    const result = await h.command(args);
+    assert.match(result.context[0], /Explicit user choices and mandatory skill rules still apply/, args);
+    assert.ok(!(await submit()).includes('Explicit user choices'), `the prompt after ${args} stays compact`);
+  }
+  await h.command('exclude fable');
+  assert.match(await submit(), /Manually excluded models: fable\./);
+  await h.command('off skill');
+  const native = await submit();
+  assert.match(native, /skill=off subagent=on/);
+  assert.match(native, /leave Agent.model and Agent.effort unset unless the user fixed them/);
+  assert.ok(!native.includes(HELPER));
+  await h.command('off');
+  assert.equal(await submit(), off.replace('none', 'fable'));
 });
 
 test('combined routing applies a matching receipt without a native request', async () => {
@@ -297,19 +363,25 @@ test('combined routing applies a matching receipt without a native request', asy
   assert.deepEqual(claim, { session_id: 'session-a', receipt_id: receipt.receipt_id,
     spawn: JSON.stringify([null, 'prepared']), model: 'haiku', effort: 'low', brief_line: receipt.brief_line });
   assert.equal(h.calls.processes.length, 0); assert.equal(h.calls.configs, 0);
-  assert.match((await h.command('status')).text,
+  const status = await h.command('status');
+  assert.match(status.text,
     new RegExp(`last subagent receipt=${receipt.receipt_id} requested=haiku actual=claude-haiku-test effort requested=low skills=testing`));
+  const rules = status.context[0];
+  assert.match(rules, /one combined Jev batch per child unit/);
+  assert.match(rules, /native hook never reroutes this combined path/);
+  assert.match(rules, /report effort-routing unavailable/);
+  assert.match(rules, /keep model and skill decisions in that same batch/);
+  assert.match(rules, /effort:null means omit Agent.effort and use host-controlled effort/);
+  assert.match(rules, /concrete effort is this skill's explicit per-invocation instruction/);
+  assert.ok(rules.includes(`python3 '${HELPER}' begin`));
+  assert.ok(rules.includes('"session_id":"session-a"'));
+  assert.match(rules, /brief_line verbatim/);
+  assert.match(rules, /denies/);
   const prompt = await h.event('prompt.submit', { text: 'Continue the child work' });
-  assert.match(prompt.context[0], /one combined Jev batch per child unit/);
-  assert.match(prompt.context[0], /native hook never reroutes this combined path/);
-  assert.match(prompt.context[0], /report effort-routing unavailable/);
-  assert.match(prompt.context[0], /keep model and skill decisions in that same batch/);
-  assert.match(prompt.context[0], /effort:null means omit Agent.effort and use host-controlled effort/);
-  assert.match(prompt.context[0], /concrete effort is this skill's explicit per-invocation instruction/);
   assert.ok(prompt.context[0].includes(`python3 '${HELPER}' begin`));
   assert.ok(prompt.context[0].includes('"session_id":"session-a"'));
-  assert.match(prompt.context[0], /brief_line verbatim/);
-  assert.match(prompt.context[0], /denies/);
+  assert.match(prompt.context[0], /brief_line, model and effort/);
+  assert.match(prompt.context[0], /denies a spawn without a matching receipt/);
   await h.command('off skill');
   assert.equal((await spawn(h, child('native-after-off'))).model, 'haiku');
   assert.equal(h.calls.processes.length, 1, 'subagent-only mode keeps native routing');
@@ -332,6 +404,10 @@ test('combined routing denies a spawn without a routing receipt and names the he
     const result = await combined(h, e, 'low', () => h.event('agent.spawn', e, async () => { count++; }));
     assert.match(result.deny, reason);
     assert.ok(result.deny.includes(`python3 '${HELPER}' begin`));
+    // A delegating child sees no prompt context, so the denial carries the receipt rules.
+    assert.ok(result.deny.includes('"session_id":"session-a"'));
+    assert.match(result.deny, /each receipt serves one spawn for 30 minutes/);
+    assert.equal(result.deny, result.deny.trimEnd());
   }
   assert.equal(count, 0); assert.equal(h.calls.processes.length, 0);
   assert.equal(await combined(h, briefed('valid', receipt), 'low').then(value => value.model), 'haiku');
@@ -537,11 +613,11 @@ test('native candidates are atomic model/effort options with opaque IDs', async 
     assert.notEqual(item.id, item.model); assert.match(item.description, /lowers or drops/);
   }
   assert.ok(h.calls.logs.some(text => text.includes('effort requested=medium actual=awaiting first request')));
-  assert.match((await h.command('status')).text, /effort requested=medium actual=awaiting first request/);
-  const prompt = await h.event('prompt.submit', { text: 'Continue' });
-  assert.ok(!prompt.context[0].includes('no verified per-spawn effort control'));
-  assert.match(prompt.context[0], /Native candidates pair each offered model with low, medium, high, xhigh and max/);
-  assert.match(prompt.context[0], /CLAUDE_CODE_EFFORT_LEVEL/);
+  const status = await h.command('status');
+  assert.match(status.text, /effort requested=medium actual=awaiting first request/);
+  assert.ok(!status.context[0].includes('no verified per-spawn effort control'));
+  assert.match(status.context[0], /Native candidates pair each offered model with low, medium, high, xhigh and max/);
+  assert.match(status.context[0], /CLAUDE_CODE_EFFORT_LEVEL/);
 });
 
 test('native candidates use every effort level per model regardless of the session effort row', () => {
@@ -580,10 +656,10 @@ test('explicit effort remains unchanged without guessing a compatible model', as
   const own = stepEvent('child-id', { effort: 'low' });
   assert.equal((await step(h, own)).sent, own);
   assert.ok(h.calls.logs.some(text => text.includes('explicit effort has no verified compatible model inventory')));
-  const prompt = await h.event('prompt.submit', { text: 'Continue with my fixed effort' });
-  assert.match(prompt.context[0], /user fixed effort and compatible models cannot be verified/);
-  assert.match(prompt.context[0], /preserve the original model and that effort, route only optional skills/);
-  assert.match(prompt.context[0], /never replace the user's value with null/);
+  const rules = (await h.command('status')).context[0];
+  assert.match(rules, /user fixed effort and compatible models cannot be verified/);
+  assert.match(rules, /preserve the original model and that effort, route only optional skills/);
+  assert.match(rules, /never replace the user's value with null/);
   const continuation = child('explicit-effort');
   assert.equal(await spawn(h, continuation, 'sonnet'), continuation);
   assert.equal(h.calls.processes.length, 0);
@@ -746,6 +822,35 @@ test('separate stores stay isolated and a session end clears cached routing but 
   assert.match((await a.command('status')).text, /skill=off subagent=on/);
   await spawn(a);
   assert.equal(a.calls.processes.length, 2);
+});
+
+test('after a /clear the new session id restores the saved routing and takes the full rules again', async () => {
+  const store = new Map();
+  const h = host({ store });
+  await h.command('on all'); await h.command('exclude fable');
+  await combined(h, briefed('before-clear', prepare(h)), 'low');
+  const submit = async () => (await h.event('prompt.submit', { text: 'Continue' })).context[0];
+  assert.ok(!(await submit()).includes('Explicit user choices'));
+  // Another session saves meanwhile; the cleared conversation reads the store, not its old memory.
+  await host({ store }).command('exclude opus');
+  await h.event('session.end', { reason: 'clear', sessionId: 'session-a' });
+  h.moveTo('session-b');
+  const full = await submit();
+  assert.match(full, allOn);
+  assert.match(full, /Manually excluded models: fable, opus\./);
+  assert.match(full, /Explicit user choices and mandatory skill rules still apply/);
+  assert.ok(full.includes(`python3 '${HELPER}' begin`));
+  assert.ok(full.includes('"session_id":"session-b"') && !full.includes('session-a'));
+  const compact = await submit();
+  assert.ok(!compact.includes('Explicit user choices') && compact.includes('"session_id":"session-b"'));
+  assert.equal((await h.command('status')).text, 'Jev: skill=on subagent=on; unavailable=fable,opus',
+    'the bare /jev still answers and the cleared conversation drops the last spawn evidence');
+  assert.equal(h.calls.commands.length, 1, 'a /clear keeps the /jev registration');
+  assert.equal((await combined(h, briefed('after-clear', prepare(h)), 'low')).model, 'haiku');
+  await h.event('session.end', { reason: 'clear', sessionId: 'session-b' });
+  h.moveTo('session-c');
+  assert.equal((await h.command('off skill')).text, 'Jev: skill=off subagent=on; unavailable=fable,opus');
+  assert.deepEqual(store.get('routing').enabled, ['subagent'], 'a command right after a /clear starts from the saved flags');
 });
 
 test('the last explicit command persists flags and exclusions into later sessions', async () => {
