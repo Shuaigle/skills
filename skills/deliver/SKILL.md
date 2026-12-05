@@ -53,11 +53,12 @@ The review session receives only:
 - The target repo, spec and ticket locators, the fixed point, and the implementation commits.
 - The checks that passed, from the implement handoff.
 - The commit decision from Start, quoted as the user gave it.
-- The instruction: run [review](../review/SKILL.md) against the fixed point, fix what the user selects, then stop without running to-docs.
+- The absolute path of [review](../review/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
+- The instruction: read that file and follow it against the fixed point, fix what the user selects, then stop without running to-docs.
 
 Give it no conversation context and no account of the design beyond the spec. It shares this checkout, or this session's worktree, so fixes land on the same branch. While it runs, this session writes nothing.
 
-When the harness can start a session, start it with that brief and wait for it to finish. Otherwise stop and give the user one command block to paste into a new session, using this install's invocation syntax for `review`; continue at step 6 when the user returns.
+When the harness can start a session, start it with that brief and wait for it to finish. The brief names the file because a started session cannot be relied on to invoke `review` by name: its install may be older, or may restrict invocation. Otherwise stop and give the user one command block to paste into a new session, using this install's invocation syntax for `review`; continue at step 6 when the user returns.
 
 ## Resume
 
