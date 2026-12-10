@@ -1,13 +1,13 @@
 ---
 name: deliver
-description: Run one feature end to end — grill, to-spec, optional to-tickets, implement, review in a fresh session, to-docs — keeping each step's own checkpoints. With Jev on, Jev picks the optional steps.
+description: Run one feature end to end — grill, to-spec, optional to-tickets, implement in fresh subagents, review in a fresh session, to-docs — keeping each step's own checkpoints. With Jev on, Jev picks the optional steps.
 argument-hint: "[docs] | <spec issue URL or path to resume>"
 disable-model-invocation: true
 ---
 
 # Deliver
 
-Carry one feature from discussion to documented, reviewed code. This session is the **conductor**: it runs every step except review, and review runs in a session that did not write the code. The steps below are the fixed flow; [Jev](#route-with-jev) can shorten it.
+Carry one feature from discussion to documented, reviewed code. This session is the **conductor**: it runs grill, to-spec, to-tickets and to-docs itself, and hands implement and review to **fresh** workers. A fresh worker knows only its brief: no conversation context, and no account of the design beyond the spec and tickets. It works in this checkout, or this session's worktree, so its commits land on this branch, and this session writes nothing while it runs. The steps below are the fixed flow; [Jev](#route-with-jev) can shorten it.
 
 Run each step by reading its `SKILL.md` and following it. Keep every checkpoint inside a step: grill's questions, to-spec's seam check, to-tickets' breakdown approval, review's fix selection, to-docs' one-at-a-time proposals. Skip only a step's closing instruction to stop and point the user at the next step; continue to the next step instead.
 
@@ -29,9 +29,9 @@ Before step 1, or before the first step of a resumed run, ask once whether this 
 1. **Grill** — [grill](../grill/SKILL.md). The user's confirmation of the summary is the gate to step 2.
 2. **Spec** — [to-spec](../to-spec/SKILL.md). Keep the spec locator. The commit the spec records is the run's **fixed point**.
 3. **Tickets** — decide yourself: skip when the spec is one vertical slice that fits one context; otherwise run [to-tickets](../to-tickets/SKILL.md). State the decision and its reason in one line; do not ask.
-4. **Implement** — [implement](../implement/SKILL.md), in this session. With tickets, work them in blocking order. Keep its handoff for steps 5 and 6.
+4. **Implement** — in fresh subagents. See below. Done when every ticket, or the spec when there are none, has a handoff; keep the handoffs for steps 5 and 6.
 5. **Review** — in a fresh session, once, after all implementation. See below.
-6. **Docs** — back in this session, run [to-docs](../to-docs/SKILL.md) with the implementation handoff and the review fix commits since the fixed point.
+6. **Docs** — back in this session, run [to-docs](../to-docs/SKILL.md) with the implementation handoffs and the review fix commits since the fixed point.
 
 ## Route with Jev
 
@@ -46,17 +46,30 @@ Run the selected steps and skip the rest; Jev's answer replaces step 3's own dec
 
 A request that fails runs every candidate step it covered, with step 3 decided as written. A resumed run sends the second request again for the steps still ahead.
 
+Jev routes each implement subagent as it does any planned child. Leave `review`, `grill` and `tdd` out of its skill candidates: the author does not review its own code, a subagent cannot question the user, and implement already applies `tdd`.
+
+## Implement in fresh subagents
+
+Start one subagent per ticket in blocking order, or one for the whole spec when there are no tickets. Start the next only after the previous returns a handoff. Each brief holds:
+
+- The target repo, the spec locator, its ticket locator, and the fixed point.
+- The commit decision from Start, quoted as the user gave it.
+- The absolute path of [implement](../implement/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
+- The instruction: read that file and follow it for this ticket, then return its handoff or stop report.
+
+A subagent that cannot proceed from the spec and ticket has found a gap in them. Report its stop under [STOP if](#stop-if) instead of answering from this conversation.
+
+When the harness cannot start a subagent, run implement in this session.
+
 ## Review in a fresh session
 
-The review session receives only:
+The review session's brief holds:
 
 - The target repo, spec and ticket locators, the fixed point, and the implementation commits.
-- The checks that passed, from the implement handoff.
+- The checks that passed, from the implement handoffs.
 - The commit decision from Start, quoted as the user gave it.
 - The absolute path of [review](../review/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it against the fixed point, fix what the user selects, then stop without running to-docs.
-
-Give it no conversation context and no account of the design beyond the spec. It shares this checkout, or this session's worktree, so fixes land on the same branch. While it runs, this session writes nothing.
 
 When the harness can start a session, start it with that brief and wait for it to finish. The brief names the file because a started session cannot be relied on to invoke `review` by name: its install may be older, or may restrict invocation. Otherwise stop and give the user one command block to paste into a new session, using this install's invocation syntax for `review`; continue at step 6 when the user returns.
 
