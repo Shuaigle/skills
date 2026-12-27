@@ -41,7 +41,7 @@ A ref that fails to resolve, or a diff and untracked list that are both empty, e
 
 ## 3. Dispatch the reviewer
 
-If you are a subagent started fresh for this review, you are the reviewer: review against the brief below yourself, one axis at a time, and spawn no agents, however large the diff. Another layer rereads the same diff and adds no independence.
+If this review is your first request, whether you are a subagent or a session, you are the reviewer: review against the brief below yourself, one axis at a time, and spawn no agents, however large the diff. Another layer rereads the same diff and adds no independence.
 
 Otherwise, dispatch one fresh-context reviewer subagent with the brief below. Split into one reviewer per axis, in parallel, only when the diff is too large for one careful pass. If the harness cannot spawn subagents, review against the same brief yourself.
 
@@ -98,7 +98,7 @@ Within an axis, list confirmed findings before judgement calls, each group order
 
 Ask which findings to fix, defaulting to every confirmed one. Fix one at a time, security and breakage first, and rerun the affected check after each fix.
 
-For a high-risk change, run one more review scoped to the fixes: its brief names each fixed finding and the hunks its fix changed, and step 3 decides who runs it. Beyond that, review again only when the user asks. A full repeated review never comes back clean: every fix adds code, and judgement calls shift between runs.
+For a high-risk change, run one more review scoped to the fixes: its brief names each fixed finding and the hunks its fix changed. A subagent runs it itself; a session, now the author of the fixes, dispatches one fresh reviewer subagent. Beyond that, review again only when the user asks. A full repeated review never comes back clean: every fix adds code, and judgement calls shift between runs.
 
 ## Axes
 

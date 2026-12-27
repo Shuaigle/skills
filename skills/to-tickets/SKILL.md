@@ -36,6 +36,7 @@ Break the work into **tracer bullet** tickets.
 - Each slice cuts a narrow but COMPLETE path through only the layers required by the spec — vertical, NOT a horizontal slice of one layer
 - A completed slice is demoable or verifiable on its own
 - Each slice is sized to fit in a single fresh context window
+- Consecutive slices that change mostly the same files become one ticket when they fit that window together: every ticket starts an agent that reads those files again
 - Put prefactoring first only when the source spec supports it and it addresses a concrete obstacle to delivering the slice
 
 </vertical-slice-rules>
