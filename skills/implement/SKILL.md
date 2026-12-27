@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 Implement the work described by the user in the spec or tickets. Accept local paths and GitHub issue URLs or numbers; resolve issue numbers against the confirmed repository. Read [ARTIFACT-STORAGE.md](../to-spec/references/ARTIFACT-STORAGE.md) for source resolution, hashes, ownership, and safe writes. Honor explicit source choices. If a required issue cannot be read, stop and report; do not create a local replacement.
 
-Identify the target working tree and read its project instructions before changing code. For cross-repo work, track each affected repo separately. Use the [target-project rules](../grill/references/DOCUMENTATION-LOCATIONS.md#target-project) throughout the work and its handoff.
+Identify the target working tree and read its project instructions before changing code. When the brief carries a reading list, start from its line ranges and read further only where the ticket needs it. For cross-repo work, track each affected repo separately. Use the [target-project rules](../grill/references/DOCUMENTATION-LOCATIONS.md#target-project) throughout the work and its handoff.
 
 When several tickets exist, work the **frontier**: read each referenced blocker and choose a ticket whose blockers have every acceptance box ticked. Issue closure alone does not prove acceptance passed. In a linear chain, work top to bottom.
 
@@ -22,7 +22,7 @@ In the stop report, explain the exact condition in plain language.
 
 Use the bundled `tdd` skill where possible, at pre-agreed seams.
 
-Run typechecking regularly, single test files regularly, and the full test suite once at the end.
+Until the last code change, run **focused checks**: typechecking and the test files for the code you changed, building only when one of them needs the built output. Then run the **full checks** once: the whole test suite, lint, and the build. They also verify every acceptance criterion that names the same command. After fixing a failed full check, rerun it and any other the fix could affect.
 
 Done = every acceptance criterion verified by running its command, not by judgement. Tick a criterion's checkbox once its command has run and the output matched. A check that failed, or that you never ran, stays `[ ]`.
 
@@ -39,7 +39,8 @@ Report a handoff for each affected project:
 - The target repo and working tree; keep private absolute paths out of public artifacts.
 - The spec/ticket URLs or local paths, when present.
 - The implementation commits, or an explicit statement that the work is uncommitted.
-- The checks that passed, remaining blockers, and decisions that may deserve project documentation.
+- The checks that passed and their commands, remaining blockers, and decisions that may deserve project documentation.
+- When tickets remain, a **reading list**: the repo-relative path of each file you changed or had to understand, with its line ranges and what they hold.
 - Existing project documentation locations, when known; otherwise let `to-docs` discover them.
 
 Then stop and point the user at the next two steps:

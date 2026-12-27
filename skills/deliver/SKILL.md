@@ -29,7 +29,7 @@ Before step 1, or before the first step of a resumed run, ask once whether this 
 1. **Grill** — [grill](../grill/SKILL.md). The user's confirmation of the summary is the gate to step 2.
 2. **Spec** — [to-spec](../to-spec/SKILL.md). Keep the spec locator. The commit the spec records is the run's **fixed point**.
 3. **Tickets** — decide yourself: skip when the spec is one vertical slice that fits one context; otherwise run [to-tickets](../to-tickets/SKILL.md). State the decision and its reason in one line; do not ask.
-4. **Implement** — in fresh subagents. See below. Done when every ticket, or the spec when there are none, has a handoff; keep the handoffs for steps 5 and 6.
+4. **Implement** — in fresh subagents. See below. Done when every ticket, or the spec when there are none, has a handoff that matches the repo; keep the handoffs for steps 5 and 6.
 5. **Review** — in a fresh session, once, after all implementation. See below.
 6. **Docs** — back in this session, run [to-docs](../to-docs/SKILL.md) with the implementation handoffs and the review fix commits since the fixed point.
 
@@ -56,6 +56,10 @@ Start one subagent per ticket in blocking order, or one for the whole spec when 
 - The commit decision from Start, quoted as the user gave it.
 - The absolute path of [implement](../implement/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it for this ticket, then return its handoff or stop report.
+- The [waiting rule](#wait-for-and-continue-workers), quoted, for its own long-running commands.
+- After the first ticket: from the earlier handoffs, the newest reading-list entry for each file this ticket touches, and the check commands that passed.
+
+When a handoff arrives, check only that it matches the repo: the commits it names exist, none of its changes are left uncommitted when the run may commit, and the ticket's ticked boxes are the ones it reports. Send a mismatch back to that subagent. Reading the diff belongs to review; the next brief takes what it needs from the handoff.
 
 A subagent that cannot proceed from the spec and ticket has found a gap in them. Report its stop under [STOP if](#stop-if) instead of answering from this conversation.
 
@@ -70,8 +74,15 @@ The review session's brief holds:
 - The commit decision from Start, quoted as the user gave it.
 - The absolute path of [review](../review/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it against the fixed point, fix what the user selects, then stop without running to-docs.
+- The [waiting rule](#wait-for-and-continue-workers), quoted, for its own long-running commands.
 
 When the harness can start a session, start it with that brief and wait for it to finish. The brief names the file because a started session cannot be relied on to invoke `review` by name: its install may be older, or may restrict invocation. Otherwise stop and give the user one command block to paste into a new session, using this install's invocation syntax for `review`; continue at step 6 when the user returns.
+
+## Wait for and continue workers
+
+**Waiting rule:** let the harness's completion notice wake you. Where there is none, block once with the longest timeout the tool accepts, and again only after it expires. Every check in between resends the whole conversation.
+
+A worker that ends without a handoff, stop report or review report, for example on a usage limit or a crash, was interrupted. Continue that same worker once it can run: it still holds what it read. Start a replacement only when it cannot be continued, and put the commits and uncommitted changes it left in the new brief.
 
 ## Resume
 
