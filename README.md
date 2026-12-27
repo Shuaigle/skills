@@ -39,7 +39,7 @@ cd skills && ./scripts/link-skills.sh
 
 呼叫語法：plugin 裝法要帶 namespace（`/shuaigle:grill`）；skills.sh 或 symlink 裝法用裸名（`/grill`）；Codex 用 `$grill`，或由 description 自動觸發。
 
-依賴說明：`diagnosing-bugs` 的架構交棒會用環境裡既有的 audit skill（如 `improve`），沒有就以文字報告代替。`review` 預設開 fresh-context subagent 審，harness 不支援時自己審，並在報告開頭的來源行註明。spec/tickets 的 GitHub 路線使用可用的 GitHub connector 或已登入的 `gh`；已確認 GitHub 卻缺權限時會報錯，不會悄悄改用本地。`jev` 需要 Python 3、網路與環境變數 `JEV_API_KEY`，呼叫 TypeSafe API。Claude Code 原生 subagent 模型路由需要 `2.1.287+`，effort 路由在 `2.1.302` 驗證過，並以 plugin 方式載入本 repo 的 mod；symlink／skills.sh 只安裝 skill，不會載入 mod。開發時可用 `claude --plugin-dir .`。
+依賴說明：`diagnosing-bugs` 的架構交棒會用環境裡既有的 audit skill（如 `improve`），沒有就以文字報告代替。`review` 預設開 fresh-context subagent 審；已在為這次 review 新開的 subagent 裡，或 harness 不支援時自己審，並在報告開頭的來源行註明。spec/tickets 的 GitHub 路線使用可用的 GitHub connector 或已登入的 `gh`；已確認 GitHub 卻缺權限時會報錯，不會悄悄改用本地。`jev` 需要 Python 3、網路與環境變數 `JEV_API_KEY`，呼叫 TypeSafe API。Claude Code 原生 subagent 模型路由需要 `2.1.287+`，effort 路由在 `2.1.302` 驗證過，並以 plugin 方式載入本 repo 的 mod；symlink／skills.sh 只安裝 skill，不會載入 mod。開發時可用 `claude --plugin-dir .`。
 
 ## Skills
 
