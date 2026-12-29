@@ -42,7 +42,7 @@ When Jev's `skill` decision is on in this conversation, Jev picks which optional
 | Before step 1, if the requirement is already stated and the argument is not `docs` | The requirement | `grill` |
 | After step 2 | The spec | `to-tickets`, `review`, `to-docs` |
 
-Run the selected steps and skip the rest; Jev's answer replaces step 3's own decision. State the route in one line; do not ask. When Review is skipped, the final report says the diff is unreviewed.
+Run the selected steps and skip the rest; Jev's answer replaces step 3's own decision. State the route in one line; do not ask. When Review is skipped, the final report says the diff is unreviewed. When Grill is skipped and the requirement changes the interface, still ask grill's [UI demo](../grill/SKILL.md#ui-demo) question before step 2.
 
 A request that fails runs every candidate step it covered, with step 3 decided as written. A resumed run sends the second request again for the steps still ahead.
 

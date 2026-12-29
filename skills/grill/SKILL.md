@@ -20,6 +20,8 @@ If a *fact* can be found by exploring the environment (filesystem, tools, etc.),
 
 When a decision needs runnable evidence, suggest `prototype-logic` and bring its findings back into the decision tree.
 
+When the delivery changes what users see or how they operate it, put the [UI demo](#ui-demo) question on the frontier.
+
 Finish when every decision needed for the current delivery is settled and its assumptions are explicit. Summarize the decisions, name deferred branches, and ask me to confirm our shared understanding. Do not act on the plan until I confirm.
 
 ## Question UI
@@ -29,6 +31,14 @@ Use an available, permitted question tool for each question. When the decision h
 - **Codex:** Use `request_user_input` when the current mode permits it; it may be limited to Plan mode. Otherwise use `request_user_input_async` when available. After an async question, wait for the user's actual answer before asking the next question or acting on that decision. A preselected option, a timeout, or an empty response is not an answer.
 - **Claude Code:** Use `AskUserQuestion` when available.
 - **Fallback:** Ask in chat only when no question tool supports the question in the current environment and mode. Listing options in chat does not create a choice UI.
+
+## UI demo
+
+Ask whether I want to see a demo before the interface is settled. Recommend one when layout, flow, or visual direction is still open; recommend skipping it when the change follows a pattern the app already has.
+
+On yes, build a throwaway that shows the open choices: one offline HTML file at `.scratch/<feature-slug>/ui-demo.html`, or the platform's own preview tooling when HTML would misrepresent the interface. Keep everything under a gitignored `.scratch/` and leave production code untouched. Start from the app's existing look and use realistic data. Open it yourself before giving me the path, then revise until I approve.
+
+Record the approved layout, states, copy, and interactions as settled decisions, in words. The spec carries those words; whoever implements or reviews it may never see the demo.
 
 ## Variants
 
