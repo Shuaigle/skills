@@ -90,7 +90,7 @@ A run that merges two decision records into one has done more than a run that ad
 
 ### 4. Commit alone
 
-Documentation gets its own commit, under the session's [commit setting](../grill/references/SESSION-SETTINGS.md); when it is unset, ask once. On no, stop after the writes and report the diff.
+Documentation gets its own commit, under the session's [commit setting](../grill/references/SESSION-SETTINGS.md). On no, stop after the writes and report the diff.
 
 When the records came out of an implementation, cite that commit in the message. A standalone pruning run has no such commit and cites nothing.
 

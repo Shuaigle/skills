@@ -15,19 +15,23 @@ When several tickets exist, work the **frontier**: read each referenced blocker 
 1. Read current source bodies and linked specs. Resolve and verify each `Source slice` and its hash under [artifact storage](../to-spec/references/ARTIFACT-STORAGE.md#source-identity-and-immutability); reconcile failures before treating the plan as current. Drift-check the spec/ticket's recorded commit against `HEAD`. If cited code has changed underneath it, stop and report instead of improvising.
 2. Touch only what the spec/ticket puts in scope. No drive-by fixes; note them for a future ticket.
 3. A ticket's STOP condition fires → stop that ticket and report.
-4. Never ask ticket by ticket. An answer the user already gave in this session settles the same question on later tickets: apply it and name it in the handoff. When a ticket stops on anything else, first finish the tickets that neither depend on it nor touch its files, then report every stop and open question together. Stop at once when it leaves uncommitted changes the next ticket would build on.
 
-In the stop report, explain the exact condition in plain language.
+## Stops and questions
+
+Ask once for the whole batch of tickets:
+
+- **Reuse**: an answer the user already gave in this session settles the same question on later tickets. Apply it and name it in the handoff.
+- **Collect**: when a ticket stops on anything else, finish the tickets that neither depend on it nor touch its files, then report every stop and open question together. When it leaves uncommitted changes the next ticket would build on, report now.
+
+In each stop report, explain the exact condition in plain language.
 
 ## Loop
 
 Use the bundled `tdd` skill where possible, at pre-agreed seams.
 
-Per ticket, run **focused checks** only: typechecking and the test files for the code you changed, building only when one of them needs the built output. Run the **full checks** (the whole test suite, lint, and the build) once, after the last code change of the last ticket. When the brief says the caller runs them, leave them to the caller. After fixing a failed full check, rerun it and any other the fix could affect.
+Per ticket, run **focused checks**: typechecking and the test files for the code you changed, building only when one of them needs the built output. Run the **full checks** (the whole test suite, lint, and the build) once, after the last code change of the last ticket, or leave them to the caller when the brief says so. After fixing a failed full check, rerun it and any other the fix could affect.
 
-The full checks also verify every acceptance criterion that names the same command. Until they run, leave that box `[ ]` and list it in the handoff as waiting for them.
-
-A project rule to run the whole suite before finishing or committing is met by that one run. Commit and push hooks still run as configured; never skip them.
+The full checks also verify every acceptance criterion that names the same command. Until they run, leave that box `[ ]` and list it in the handoff as waiting for them. That one run also stands in for a project rule to run the whole suite before finishing or committing, so commit each ticket on its focused checks. Commit and push hooks still run as configured.
 
 Done = every acceptance criterion verified by running its command, not by judgement, or listed as waiting for the full checks. Tick a criterion's checkbox once its command has run and the output matched. A check that failed, or that you never ran, stays `[ ]`.
 
@@ -37,7 +41,7 @@ The next run reads those boxes to tell which blockers have landed, and `to-docs`
 
 ## Finish
 
-Commit to the current branch under the session's [commit setting](../grill/references/SESSION-SETTINGS.md). When it is unset, ask once; a subagent cannot ask, so it treats unset as no. On no, stop after verification and report the diff.
+Commit to the current branch under the session's [commit setting](../grill/references/SESSION-SETTINGS.md). On no, stop after verification and report the diff.
 
 Report a handoff for each affected project:
 

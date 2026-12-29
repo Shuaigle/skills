@@ -19,7 +19,7 @@ Run each step by reading its `SKILL.md` and following it. Keep every checkpoint 
 | `docs` | New run; step 1 uses `grill docs` |
 | spec issue URL or path | Resume (see below) |
 
-Before step 1, or before the first step of a resumed run, settle these [session settings](../grill/references/SESSION-SETTINGS.md): commit, review fixes, other vendor and, when the repo uses issues, finished issues. Keep those already set and ask for the rest together, with the available question tool.
+Before step 1, or before the first step of a resumed run, settle these [session settings](../grill/references/SESSION-SETTINGS.md) with the available question tool: commit, review fixes, other vendor and, when the repo uses issues, finished issues.
 
 - **Commit yes**: commit on the current branch: one implementation commit per ticket (one in total without tickets), review fixes, and documentation in its own commit.
 - **Commit no**: at the first commit point, stop and report the diff. The user commits and resumes.
@@ -51,19 +51,19 @@ Jev routes each implement subagent as it does any planned child. Leave `review`,
 
 ## Implement in fresh subagents
 
-Start one subagent per ticket in blocking order, or one for the whole spec when there are no tickets. Start the next only after the previous returns a handoff. Each brief holds:
+Start one subagent per ticket in blocking order, or one for the whole spec when there are no tickets. Start the next only after the previous returns its handoff or stop report. Each brief holds:
 
 - The target repo, the spec locator, its ticket locator, and the fixed point.
-- The commit setting, quoted as the user gave it.
+- The commit setting, quoted.
 - The absolute path of [implement](../implement/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it for this ticket, then return its handoff or stop report.
 - The [waiting rule](#wait-for-and-continue-workers), quoted, for its own long-running commands.
-- That this session runs the full checks after review, so the subagent runs focused checks only.
+- That this session runs the [full checks](#full-checks-once).
 - After the first ticket: from the earlier handoffs, the newest reading-list entry for each file this ticket touches, the check commands that passed, and the boxes waiting for the full checks; and any answer the user gave to an earlier stop that applies here, quoted.
 
 When a handoff arrives, check only that it matches the repo: the commits it names exist, none of its changes are left uncommitted when the run may commit, and the ticket's ticked boxes are the ones it reports. Send a mismatch back to that subagent. Reading the diff belongs to review; the next brief takes what it needs from the handoff.
 
-A subagent that cannot proceed from the spec and ticket has found a gap in them. Handle its stop under [Ask once](#ask-once-reuse-answers); never fill the gap with your own reading of this conversation.
+A subagent that cannot proceed from the spec and ticket has found a gap in them. Handle it under [Stops and questions](#stops-and-questions); never fill the gap with your own reading of this conversation.
 
 When the harness cannot start a subagent, run implement in this session.
 
@@ -73,27 +73,23 @@ The review session's brief holds:
 
 - The target repo, spec and ticket locators, the fixed point, and the implementation commits.
 - The checks that passed, from the implement handoffs.
-- The commit, review-fixes and other-vendor settings, quoted as the user gave them.
+- The commit, review-fixes and other-vendor settings, quoted.
 - The absolute path of [review](../review/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it against the fixed point, fix what the review-fixes setting selects, then stop without running to-docs.
-- That this session runs the full checks after review, so the review session runs focused checks only.
+- That this session runs the [full checks](#full-checks-once).
 - The [waiting rule](#wait-for-and-continue-workers), quoted, for its own long-running commands.
 
 When the harness can start a session, start it with that brief and wait for it to finish. The brief names the file because a started session cannot be relied on to invoke `review` by name: its install may be older, or may restrict invocation. Otherwise stop and give the user one command block to paste into a new session, using this install's invocation syntax for `review`; continue at step 6 when the user returns.
 
 ## Full checks once
 
-After the last review fix, or after Implement when Review is skipped, run the whole test suite, lint, and the build here. This is the run's only full pass. Then tick the acceptance boxes that waited for it, under [implement](../implement/SKILL.md#loop)'s ticking rules.
+After the last review fix, or after Implement when Review is skipped, run [implement's full checks](../implement/SKILL.md#loop) here, then tick the acceptance boxes that waited for them under its ticking rules. Done when every full check passes and no box is waiting.
 
 Hand a failure to a fresh subagent with the failing command, its output, the run's commits, and the commit setting. Then rerun the failed check and any other the fix could affect. The final report lists these fixes as unreviewed.
 
-## Ask once, reuse answers
+## Stops and questions
 
-Never ask ticket by ticket.
-
-- **Reuse**: an answer the user already gave in this conversation settles the same question on every later ticket and step. Apply it, or send it quoted to the worker that stopped, and list it in the final report.
-- **Collect**: when a ticket stops on anything no earlier answer settles, run the other tickets that neither depend on it nor touch its files, then ask everything still open together. When it left uncommitted changes the next ticket would build on, ask now.
-- **Always ask**: whatever no [session setting](../grill/references/SESSION-SETTINGS.md) covers, such as deleting files or changing an existing record in to-docs. An earlier answer never covers these.
+Follow [implement's rules](../implement/SKILL.md#stops-and-questions) across the whole run; you are the one who asks. Send a reused answer, quoted, to the worker that stopped, and list it in the final report.
 
 ## Wait for and continue workers
 
@@ -116,5 +112,5 @@ When the artifacts cannot settle whether a step finished, ask the user one quest
 
 ## STOP if
 
-- A step stops on its own STOP condition, drift check, or conflict, and [Ask once](#ask-once-reuse-answers) leaves nothing else to run. Report it in plain language; the user resumes later with the spec locator.
+- A step stops on its own STOP condition, drift check, or conflict, and [Stops and questions](#stops-and-questions) leaves nothing else to run. Report it in plain language; the user resumes later with the spec locator.
 - The fixed point does not resolve to a commit.

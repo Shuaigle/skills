@@ -16,7 +16,7 @@ Run it from a session that did not write the code, preferably on another model. 
 
 Steps 1 to 5 change no code; fixing waits for step 6.
 
-Run **focused checks** only, fixes included: the tests that cover the code in question, never the whole suite. The whole suite runs once, after all the work is done. When no caller has said it will run it, end by reporting that it has not run since the fixes.
+Run **focused checks** only, fixes included: the tests that cover the code in question. The whole suite runs once, after all the work: unless the caller has said it will run it, end by reporting that it has not run since the fixes.
 
 ## 1. Pin the diff
 
@@ -50,7 +50,7 @@ If this review is your first request, whether you are a subagent or a session, y
 
 Otherwise, dispatch one fresh-context reviewer subagent with the brief below. Split into one reviewer per axis, in parallel, only when the diff is too large for one careful pass. If the harness cannot spawn subagents, review against the same brief yourself.
 
-**Other vendor:** when the [other-vendor setting](../grill/references/SESSION-SETTINGS.md) covers `review`, also send the brief to [another vendor's agent](../grill/references/OTHER-VENDOR.md#call-it), in parallel, even when you are the reviewer yourself. Neither reviewer sees the other's findings. When the setting is unset, [ask the user](../grill/references/OTHER-VENDOR.md#when) before dispatching any reviewer.
+**Other vendor:** when the [other-vendor setting](../grill/references/SESSION-SETTINGS.md) covers `review`, send the brief to [another vendor's agent](../grill/references/OTHER-VENDOR.md#call-it) too, in parallel, even when you are the reviewer yourself. Neither reviewer sees the other's findings. When the setting is unset, [ask the user](../grill/references/OTHER-VENDOR.md#when) before dispatching any reviewer.
 
 The reviewer has seen none of this conversation, so the brief carries everything:
 
@@ -69,7 +69,7 @@ Reviewer output is a hypothesis. Open the cited code for every finding and sort 
 - **judgement**: plausible, but you cannot trace it to a certain failure or a written rule.
 - **Set aside**: pre-existing, outside spec, spec gap, by-design, false, or in conflict with a decision recorded in the spec or made by the user. Give the reason in one line; the user rules on each.
 
-Merge what two vendors both raised into one finding marked `both`. Agreement is not proof, and a finding only one raised gets the same check. Where they contradict each other, trace the code; what stays open is a judgement that shows both positions.
+Merge what two vendors both raised into one finding marked `both`. Where they contradict each other, trace the code; what stays open is a judgement that shows both positions.
 
 Correct wrong locations. A finding raised under two axes stays under the axis whose citation fits best. Check each **Not checked** item yourself where you can; what stays unchecked goes into the report with its reason.
 
@@ -109,7 +109,7 @@ Within an axis, list confirmed findings before judgement calls, each group order
 
 ## 6. After the report
 
-The [review-fixes setting](../grill/references/SESSION-SETTINGS.md) selects the findings to fix, across every ticket or issue under review. When it is unset, ask once, defaulting to every confirmed one. Commit fixes under the commit setting. Fix one at a time, security and breakage first, and rerun the affected check after each fix.
+The [review-fixes setting](../grill/references/SESSION-SETTINGS.md) selects the findings to fix, across every ticket or issue under review. When it is unset, ask here, defaulting to every confirmed one. Fix one at a time, security and breakage first, rerun the affected check after each fix, and commit under the commit setting.
 
 For a high-risk change, run one more review scoped to the fixes: its brief names each fixed finding and the hunks its fix changed. A subagent runs it itself; a session, now the author of the fixes, dispatches one fresh reviewer subagent. Beyond that, review again only when the user asks. A full repeated review never comes back clean: every fix adds code, and judgement calls shift between runs.
 

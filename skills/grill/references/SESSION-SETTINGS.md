@@ -1,6 +1,6 @@
 # Session settings
 
-Routine permissions and preferences belong to the session, not to a run, a ticket, or a skill. Ask each at most once per session.
+Routine permissions and preferences are set once for the session, not per run, ticket, or skill.
 
 | Setting | Settles |
 |---|---|
@@ -11,9 +11,9 @@ Routine permissions and preferences belong to the session, not to a run, a ticke
 | Other vendor | Whether [another vendor's agent](OTHER-VENDOR.md) joins `review`, `grill`, both, or neither |
 | Destination | Which repo holds the specs and tickets, when several qualify |
 
-- **Read before asking.** An answer, an instruction such as "commit, then push", or the repo's own policy sets it, unless the user limited it to one change. Apply it and mention it in the report; do not ask again, not even as a closing question.
-- **Ask together.** Settings a run needs and nobody has set go into one set of questions, before the work starts.
+- **Read before asking.** An answer, an instruction such as "commit, then push", or the repo's own policy sets it, unless the user limited it to one change. Apply it and mention it in the report instead of asking again, closing questions included.
+- **Ask once, together.** Put the unset settings a run needs into one set of questions before the work starts.
 - **It holds** until the user changes it. A new session starts unset; write no state file.
-- **Workers inherit it.** Quote the settings in the brief of every subagent or session you start. They do not ask again.
+- **Workers inherit it.** Quote the settings in the brief of every subagent or session you start. A worker that cannot ask treats an unset one as no.
 
-A repo rule that forbids an action still wins. No setting covers deleting files, force-pushing, changing an existing documentation record, or a decision about the work itself. Ask for those each time.
+A repo rule that bans an action outright, such as pushing to `main`, still wins. Deleting files, force-pushing, changing an existing documentation record, and decisions about the work itself are never settings: ask each time.
