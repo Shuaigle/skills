@@ -24,6 +24,10 @@ When the delivery changes what users see or how they operate it, put the [UI dem
 
 Finish when every decision needed for the current delivery is settled and its assumptions are explicit. Summarize the decisions, name deferred branches, and ask me to confirm our shared understanding. Do not act on the plan until I confirm.
 
+## Other vendor
+
+Before asking me a key decision, one that is costly to undo or where your own pick is a close call, [reach agreement](references/OTHER-VENDOR.md#reach-agreement) with another vendor's agent when the [other-vendor setting](references/SESSION-SETTINGS.md) covers `grill`. When it is unset, ask me once, at the first key decision. Every other question comes straight to me.
+
 ## Question UI
 
 Use an available, permitted question tool for each question. When the decision has clear alternatives, offer 2–3 distinct options, put your recommendation first, and explain each option's effect briefly. Keep free-text input available; do not invent options for an open-ended question.

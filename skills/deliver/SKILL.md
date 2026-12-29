@@ -19,7 +19,7 @@ Run each step by reading its `SKILL.md` and following it. Keep every checkpoint 
 | `docs` | New run; step 1 uses `grill docs` |
 | spec issue URL or path | Resume (see below) |
 
-Before step 1, or before the first step of a resumed run, settle three [session settings](../grill/references/SESSION-SETTINGS.md): commit, review fixes and, when the repo uses issues, finished issues. Keep those already set and ask for the rest together, with the available question tool.
+Before step 1, or before the first step of a resumed run, settle these [session settings](../grill/references/SESSION-SETTINGS.md): commit, review fixes, other vendor and, when the repo uses issues, finished issues. Keep those already set and ask for the rest together, with the available question tool.
 
 - **Commit yes**: commit on the current branch: one implementation commit per ticket (one in total without tickets), review fixes, and documentation in its own commit.
 - **Commit no**: at the first commit point, stop and report the diff. The user commits and resumes.
@@ -73,7 +73,7 @@ The review session's brief holds:
 
 - The target repo, spec and ticket locators, the fixed point, and the implementation commits.
 - The checks that passed, from the implement handoffs.
-- The commit and review-fixes settings, quoted as the user gave them.
+- The commit, review-fixes and other-vendor settings, quoted as the user gave them.
 - The absolute path of [review](../review/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it against the fixed point, fix what the review-fixes setting selects, then stop without running to-docs.
 - That this session runs the full checks after review, so the review session runs focused checks only.

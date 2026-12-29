@@ -50,6 +50,8 @@ If this review is your first request, whether you are a subagent or a session, y
 
 Otherwise, dispatch one fresh-context reviewer subagent with the brief below. Split into one reviewer per axis, in parallel, only when the diff is too large for one careful pass. If the harness cannot spawn subagents, review against the same brief yourself.
 
+**Other vendor:** when the [other-vendor setting](../grill/references/SESSION-SETTINGS.md) covers `review`, also send the brief to [another vendor's agent](../grill/references/OTHER-VENDOR.md#call-it), in parallel, even when you are the reviewer yourself. Neither reviewer sees the other's findings. When the setting is unset, ask once, and only for a high-risk change.
+
 The reviewer has seen none of this conversation, so the brief carries everything:
 
 - The diff commands, commit list, and untracked files from step 1.
@@ -67,6 +69,8 @@ Reviewer output is a hypothesis. Open the cited code for every finding and sort 
 - **judgement**: plausible, but you cannot trace it to a certain failure or a written rule.
 - **Set aside**: pre-existing, outside spec, spec gap, by-design, false, or in conflict with a decision recorded in the spec or made by the user. Give the reason in one line; the user rules on each.
 
+Merge what two vendors both raised into one finding marked `both`. Agreement is not proof, and a finding only one raised gets the same check. Where they contradict each other, trace the code; what stays open is a judgement that shows both positions.
+
 Correct wrong locations. A finding raised under two axes stays under the axis whose citation fits best. Check each **Not checked** item yourself where you can; what stays unchecked goes into the report with its reason.
 
 Review feedback from elsewhere (a pasted review, PR comments, another tool's findings) enters here: verify each item against the code the same way and report it in the step 5 format. An item too unclear to verify goes back to the user as a question, and every fix in that batch waits for the answer, since items may depend on each other.
@@ -76,7 +80,7 @@ Done when every finding is confirmed, judgement, or set aside, and every kept ci
 ## 5. Report
 
 ```markdown
-Reviewed: <date> · <model> · session: fresh | author · reviewer: subagent | inline
+Reviewed: <date> · <model> · session: fresh | author · reviewer: subagent | inline · other vendor: <model> | off | unavailable (why)
 
 ## Spec: pass | fail | no spec available
 - [confirmed] `path/file.ts:42` claim. Spec: "quoted line"

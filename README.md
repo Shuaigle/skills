@@ -45,13 +45,13 @@ cd skills && ./scripts/link-skills.sh
 
 | Skill | 觸發 | 用途 |
 |---|---|---|
-| [grill](./skills/grill/SKILL.md) | model | 聚焦本次交付、正確性與已知限制的必要決策，優先用選項 UI 一次問一題；改到介面時先問要不要看 demo，核准的畫面寫成文字決策；`grill docs` 同時維護詞彙與決策記錄（預設 CONTEXT.md 與 docs/adr/） |
+| [grill](./skills/grill/SKILL.md) | model | 聚焦本次交付、正確性與已知限制的必要決策，優先用選項 UI 一次問一題；改到介面時先問要不要看 demo，核准的畫面寫成文字決策；難回頭或拿不定的決策可先跟不同廠商的 agent 討論出共識，再由使用者決定；`grill docs` 同時維護詞彙與決策記錄（預設 CONTEXT.md 與 docs/adr/） |
 | [prototype-logic](./skills/prototype-logic/SKILL.md) | model | 用可操作的單檔 HTML 驗證一個邏輯或狀態模型問題，支援自由操作、重設與情境演練 |
 | [browser-qa](./skills/browser-qa/SKILL.md) | model | 在隔離瀏覽器驗收本機真實流程，記錄預期、實際結果與最小執行證據 |
 | [to-spec](./skills/to-spec/SKILL.md) | user | 把已確認需求收斂成自足、可驗收的 spec；優先更新同功能原票的 spec 區塊並保留人工內容，無原票才新建 issue；無 GitHub 遠端則寫入 `.scratch/<feature>/spec.md` |
 | [to-tickets](./skills/to-tickets/SKILL.md) | user | 把 spec 純轉譯成 tracer-bullet tickets（可工作的縱切）；有 GitHub 遠端就一票一個 issue（來源是 issue 時掛為其 sub-issue），否則一票一個本地檔案；保留來源區段與 hash（spec 區塊外文字不影響）、驗收指令、STOP 條件與 blocking 關係 |
 | [implement](./skills/implement/SKILL.md) | user | 照 spec/tickets 實作：drift check、`tdd`、跑指令驗收、授權後 commit；每張票只跑相關測試，全量檢查在最後一張票後跑一次；問題集中問，答過的沿用；交接目標 repo、來源、實作 commit、驗證結果與下一張票的閱讀清單，供獨立 `review` 及 `to-docs` 接續 |
-| [review](./skills/review/SKILL.md) | model | 在沒寫過這段 code 的 session 三軸審 diff（含未 commit 與 untracked）：Spec、Correctness、Standards 分開報告，改到介面時加 UI/UX 軸，只查這次改動碰得到的維度；作者的設計文件只當待驗證的說法；逐條開檔驗證，外部 review 意見也走同一套；只跑相關測試，不跑全量 |
+| [review](./skills/review/SKILL.md) | model | 在沒寫過這段 code 的 session 三軸審 diff（含未 commit 與 untracked）：Spec、Correctness、Standards 分開報告，改到介面時加 UI/UX 軸，只查這次改動碰得到的維度；作者的設計文件只當待驗證的說法；逐條開檔驗證，外部 review 意見也走同一套；只跑相關測試，不跑全量；可加不同廠商的 agent（Claude Code 找 Codex，Codex 找 Claude）唯讀同審，對方達用量上限就停止呼叫 |
 | [to-docs](./skills/to-docs/SKILL.md) | user | 從完成的實作脈絡與 commits 蒸餾術語、決策，寫進實作目標專案的既有文檔，並確認專案指示檔有一行指向這些記錄；支援 issue 或本地規劃來源，文檔獨立 commit |
 | [deliver](./skills/deliver/SKILL.md) | user | 一個指令串接 grill → to-spec →（視規模）to-tickets → implement → review → 全量檢查一次 → to-docs；保留各步驟的確認點，commit、review 修正範圍等制式詢問整個 session 只問一次，各票的問題集中問、答過的沿用；implement 由 fresh-context subagent 逐票執行，review 在沒寫過 code 的新 session 跑，to-docs 回原 session；Jev 的 skill 決策開啟時，由 Jev 決定 grill、to-tickets、review、to-docs 跑或略過，並替實作 subagent 挑 skills；中斷後給 spec 位置續跑 |
 | [retro](./skills/retro/SKILL.md) | user | 從 session 的實際摩擦提出 agent 環境改善；機械錯誤優先變成自動檢查，判斷問題才補規範 |

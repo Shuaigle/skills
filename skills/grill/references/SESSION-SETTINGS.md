@@ -8,6 +8,7 @@ Routine permissions and preferences belong to the session, not to a run, a ticke
 | Push | Every ordinary push of those branches to their own remote |
 | Review fixes | Which findings to fix, such as "every confirmed one" |
 | Finished issues | Whether to close generated spec and ticket issues once their work is done |
+| Other vendor | Whether [another vendor's agent](OTHER-VENDOR.md) joins `review`, `grill`, both, or neither |
 | Destination | Which repo holds the specs and tickets, when several qualify |
 
 - **Read before asking.** An answer, an instruction such as "commit, then push", or the repo's own policy sets it, unless the user limited it to one change. Apply it and mention it in the report; do not ask again, not even as a closing question.
