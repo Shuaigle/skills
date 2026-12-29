@@ -2,7 +2,7 @@
 
 ## Resolve the destination
 
-An explicit user destination wins. Otherwise inspect the working repo's Git remotes. Use its GitHub origin; if origin is not GitHub, use the only distinct GitHub repo among the remaining remotes. Confirm the host and owner/repo with the available GitHub tools or authenticated `gh`. Support configured GitHub Enterprise hosts too. Do not infer the repo from a folder name or an unrelated CLI environment default. When several targets remain, ask which one.
+An explicit user destination wins. Otherwise inspect the working repo's Git remotes. Use its GitHub origin; if origin is not GitHub, use the only distinct GitHub repo among the remaining remotes. Confirm the host and owner/repo with the available GitHub tools or authenticated `gh`. Support configured GitHub Enterprise hosts too. Do not infer the repo from a folder name or an unrelated CLI environment default. When several targets remain, ask which one, once per session: the answer is the [destination setting](../../grill/references/SESSION-SETTINGS.md).
 
 A confirmed GitHub repo uses issues: keep the spec on the existing authorized issue for that feature, or create a spec issue when none exists; use one issue per output ticket. A repo without a GitHub remote uses `.scratch/<feature-slug>/spec.md` and `.scratch/<feature-slug>/<NN>-<slug>.md`; ensure `.scratch/` is gitignored. Show the resolved destination before writing. Drafts may use temporary files; do not maintain a second canonical copy.
 

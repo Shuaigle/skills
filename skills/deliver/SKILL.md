@@ -9,7 +9,7 @@ disable-model-invocation: true
 
 Carry one feature from discussion to documented, reviewed code. This session is the **conductor**: it runs grill, to-spec, to-tickets, the full checks and to-docs itself, and hands implement and review to **fresh** workers. A fresh worker knows only its brief: no conversation context, and no account of the design beyond the spec and tickets. It works in this checkout, or this session's worktree, so its commits land on this branch, and this session writes nothing while it runs. The steps below are the fixed flow; [Jev](#route-with-jev) can shorten it.
 
-Run each step by reading its `SKILL.md` and following it. Keep every checkpoint inside a step: grill's questions, to-spec's seam check, to-tickets' breakdown approval, review's fix selection, to-docs' one-at-a-time proposals. Skip only a step's closing instruction to stop and point the user at the next step; continue to the next step instead.
+Run each step by reading its `SKILL.md` and following it. Keep every checkpoint inside a step: grill's questions, to-spec's seam check, to-tickets' breakdown approval, review's fix selection, to-docs' one-at-a-time proposals. A session setting answers its checkpoint without a new question. Skip only a step's closing instruction to stop and point the user at the next step; continue to the next step instead.
 
 ## Start
 
@@ -19,10 +19,10 @@ Run each step by reading its `SKILL.md` and following it. Keep every checkpoint 
 | `docs` | New run; step 1 uses `grill docs` |
 | spec issue URL or path | Resume (see below) |
 
-Before step 1, or before the first step of a resumed run, ask once whether this run may commit. Use the available question tool.
+Before step 1, or before the first step of a resumed run, settle three [session settings](../grill/references/SESSION-SETTINGS.md): commit, review fixes and, when the repo uses issues, finished issues. Keep those already set and ask for the rest together, with the available question tool.
 
-- **Yes**: commit on the current branch: one implementation commit per ticket (one in total without tickets), review fixes, and documentation in its own commit.
-- **No**: at the first commit point, stop and report the diff. The user commits and resumes.
+- **Commit yes**: commit on the current branch: one implementation commit per ticket (one in total without tickets), review fixes, and documentation in its own commit.
+- **Commit no**: at the first commit point, stop and report the diff. The user commits and resumes.
 
 ## Steps
 
@@ -54,7 +54,7 @@ Jev routes each implement subagent as it does any planned child. Leave `review`,
 Start one subagent per ticket in blocking order, or one for the whole spec when there are no tickets. Start the next only after the previous returns a handoff. Each brief holds:
 
 - The target repo, the spec locator, its ticket locator, and the fixed point.
-- The commit decision from Start, quoted as the user gave it.
+- The commit setting, quoted as the user gave it.
 - The absolute path of [implement](../implement/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it for this ticket, then return its handoff or stop report.
 - The [waiting rule](#wait-for-and-continue-workers), quoted, for its own long-running commands.
@@ -73,11 +73,10 @@ The review session's brief holds:
 
 - The target repo, spec and ticket locators, the fixed point, and the implementation commits.
 - The checks that passed, from the implement handoffs.
-- The commit decision from Start, quoted as the user gave it.
+- The commit and review-fixes settings, quoted as the user gave them.
 - The absolute path of [review](../review/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
-- The instruction: read that file and follow it against the fixed point, fix what the user selects, then stop without running to-docs.
+- The instruction: read that file and follow it against the fixed point, fix what the review-fixes setting selects, then stop without running to-docs.
 - That this session runs the full checks after review, so the review session runs focused checks only.
-- The user's fix selection, quoted, when they already gave one.
 - The [waiting rule](#wait-for-and-continue-workers), quoted, for its own long-running commands.
 
 When the harness can start a session, start it with that brief and wait for it to finish. The brief names the file because a started session cannot be relied on to invoke `review` by name: its install may be older, or may restrict invocation. Otherwise stop and give the user one command block to paste into a new session, using this install's invocation syntax for `review`; continue at step 6 when the user returns.
@@ -86,7 +85,7 @@ When the harness can start a session, start it with that brief and wait for it t
 
 After the last review fix, or after Implement when Review is skipped, run the whole test suite, lint, and the build here. This is the run's only full pass. Then tick the acceptance boxes that waited for it, under [implement](../implement/SKILL.md#loop)'s ticking rules.
 
-Hand a failure to a fresh subagent with the failing command, its output, the run's commits, and the commit decision. Then rerun the failed check and any other the fix could affect. The final report lists these fixes as unreviewed.
+Hand a failure to a fresh subagent with the failing command, its output, the run's commits, and the commit setting. Then rerun the failed check and any other the fix could affect. The final report lists these fixes as unreviewed.
 
 ## Ask once, reuse answers
 
@@ -94,7 +93,7 @@ Never ask ticket by ticket.
 
 - **Reuse**: an answer the user already gave in this conversation settles the same question on every later ticket and step. Apply it, or send it quoted to the worker that stopped, and list it in the final report.
 - **Collect**: when a ticket stops on anything no earlier answer settles, run the other tickets that neither depend on it nor touch its files, then ask everything still open together. When it left uncommitted changes the next ticket would build on, ask now.
-- **Always ask**: deleting files, pushing, and each change to an existing record in to-docs. An earlier answer never covers these.
+- **Always ask**: whatever no [session setting](../grill/references/SESSION-SETTINGS.md) covers, such as deleting files or changing an existing record in to-docs. An earlier answer never covers these.
 
 ## Wait for and continue workers
 

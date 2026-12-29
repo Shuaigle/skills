@@ -90,7 +90,7 @@ A run that merges two decision records into one has done more than a run that ad
 
 ### 4. Commit alone
 
-Documentation gets its own commit, and only where the user or the repo's policy has authorized commits. Otherwise stop after the writes and report the diff.
+Documentation gets its own commit, under the session's [commit setting](../grill/references/SESSION-SETTINGS.md); when it is unset, ask once. On no, stop after the writes and report the diff.
 
 When the records came out of an implementation, cite that commit in the message. A standalone pruning run has no such commit and cites nothing.
 
@@ -102,9 +102,9 @@ A distil run with spec/ticket artifacts only, and only after step 4 committed. W
 
 Once the documentation commit lands, check the work is finished by rereading all linked tickets and their blockers. Every acceptance criterion is ticked, or the user says so outright. Issue closure alone proves nothing. A criterion still `[ ]` means that check never passed: name the ticket and offer nothing. Tickets written before the tick-on-pass rule read as unfinished here.
 
-For GitHub scaffolding, offer to close only standalone generated spec and ticket issues by URL, with keeping them open as the default. An existing issue that hosts a managed spec block is not disposable scaffolding: keep its body and state, and exclude it from this cleanup even if it also has a generated-ticket marker. Closing that host requires a separate explicit user request for that issue. Closing is a separate operation requiring approval for those issues; never close them automatically, delete issues, or rewrite their bodies. Reread their current bodies before an approved close; changed acceptance or links require rechecking completion. Already closed issues need no action.
+For GitHub scaffolding, offer to close only standalone generated spec and ticket issues by URL, with keeping them open as the default. An existing issue that hosts a managed spec block is not disposable scaffolding: keep its body and state, and exclude it from this cleanup even if it also has a generated-ticket marker. Closing that host requires a separate explicit user request for that issue. Closing is a separate operation requiring approval for those issues, which the [finished-issues setting](../grill/references/SESSION-SETTINGS.md) can give; without it never close them, and never delete issues or rewrite their bodies. Reread their current bodies before an approved close; changed acceptance or links require rechecking completion. Already closed issues need no action.
 
-For local scaffolding, check the target is exactly one `.scratch/<feature-slug>/`, the slug a single path segment. Never `.scratch/` itself, never a path climbing out of it. Then offer the path spelled out, that deleting cannot be undone, and keep or delete with keeping as the default. One confirmation covers one directory. Other directories are out of scope. For mixed sources, keep the issue close operation and local directory removal separate; approval for one does not cover the other.
+For local scaffolding, check the target is exactly one `.scratch/<feature-slug>/`, the slug a single path segment. Never `.scratch/` itself, never a path climbing out of it. Then offer the path spelled out, that deleting cannot be undone, and keep or delete with keeping as the default. One confirmation to delete covers one directory; an earlier “keep” in this session settles later ones too. Other directories are out of scope. For mixed sources, keep the issue close operation and local directory removal separate; approval for one does not cover the other.
 
 ## STOP if
 

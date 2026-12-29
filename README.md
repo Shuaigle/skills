@@ -53,7 +53,7 @@ cd skills && ./scripts/link-skills.sh
 | [implement](./skills/implement/SKILL.md) | user | 照 spec/tickets 實作：drift check、`tdd`、跑指令驗收、授權後 commit；每張票只跑相關測試，全量檢查在最後一張票後跑一次；問題集中問，答過的沿用；交接目標 repo、來源、實作 commit、驗證結果與下一張票的閱讀清單，供獨立 `review` 及 `to-docs` 接續 |
 | [review](./skills/review/SKILL.md) | model | 在沒寫過這段 code 的 session 三軸審 diff（含未 commit 與 untracked）：Spec、Correctness、Standards 分開報告，改到介面時加 UI/UX 軸，只查這次改動碰得到的維度；作者的設計文件只當待驗證的說法；逐條開檔驗證，外部 review 意見也走同一套；只跑相關測試，不跑全量 |
 | [to-docs](./skills/to-docs/SKILL.md) | user | 從完成的實作脈絡與 commits 蒸餾術語、決策，寫進實作目標專案的既有文檔，並確認專案指示檔有一行指向這些記錄；支援 issue 或本地規劃來源，文檔獨立 commit |
-| [deliver](./skills/deliver/SKILL.md) | user | 一個指令串接 grill → to-spec →（視規模）to-tickets → implement → review → 全量檢查一次 → to-docs；保留各步驟的確認點，commit 授權開頭問一次，各票的問題集中問、答過的沿用；implement 由 fresh-context subagent 逐票執行，review 在沒寫過 code 的新 session 跑，to-docs 回原 session；Jev 的 skill 決策開啟時，由 Jev 決定 grill、to-tickets、review、to-docs 跑或略過，並替實作 subagent 挑 skills；中斷後給 spec 位置續跑 |
+| [deliver](./skills/deliver/SKILL.md) | user | 一個指令串接 grill → to-spec →（視規模）to-tickets → implement → review → 全量檢查一次 → to-docs；保留各步驟的確認點，commit、review 修正範圍等制式詢問整個 session 只問一次，各票的問題集中問、答過的沿用；implement 由 fresh-context subagent 逐票執行，review 在沒寫過 code 的新 session 跑，to-docs 回原 session；Jev 的 skill 決策開啟時，由 Jev 決定 grill、to-tickets、review、to-docs 跑或略過，並替實作 subagent 挑 skills；中斷後給 spec 位置續跑 |
 | [retro](./skills/retro/SKILL.md) | user | 從 session 的實際摩擦提出 agent 環境改善；機械錯誤優先變成自動檢查，判斷問題才補規範 |
 | [tdd](./skills/tdd/SKILL.md) | model | 紅綠循環；seam（模組介面所在、測試穿過的位置）先議定，只測外部行為 |
 | [diagnosing-bugs](./skills/diagnosing-bugs/SKILL.md) | model | 先建 tight feedback loop（可快速重現的明確紅綠訊號），再查原因 |

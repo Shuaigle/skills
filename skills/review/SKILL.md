@@ -105,7 +105,7 @@ Within an axis, list confirmed findings before judgement calls, each group order
 
 ## 6. After the report
 
-Ask once which findings to fix, across every ticket or issue under review, defaulting to every confirmed one. When the user already gave a selection that fits, such as “every confirmed one”, apply it and say so instead of asking again. Fix one at a time, security and breakage first, and rerun the affected check after each fix.
+The [review-fixes setting](../grill/references/SESSION-SETTINGS.md) selects the findings to fix, across every ticket or issue under review. When it is unset, ask once, defaulting to every confirmed one. Commit fixes under the commit setting. Fix one at a time, security and breakage first, and rerun the affected check after each fix.
 
 For a high-risk change, run one more review scoped to the fixes: its brief names each fixed finding and the hunks its fix changed. A subagent runs it itself; a session, now the author of the fixes, dispatches one fresh reviewer subagent. Beyond that, review again only when the user asks. A full repeated review never comes back clean: every fix adds code, and judgement calls shift between runs.
 

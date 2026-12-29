@@ -37,7 +37,7 @@ The next run reads those boxes to tell which blockers have landed, and `to-docs`
 
 ## Finish
 
-Commit to the current branch only when the user or the repo's policy has authorized commits; otherwise stop after verification and report the diff.
+Commit to the current branch under the session's [commit setting](../grill/references/SESSION-SETTINGS.md). When it is unset, ask once; a subagent cannot ask, so it treats unset as no. On no, stop after verification and report the diff.
 
 Report a handoff for each affected project:
 
