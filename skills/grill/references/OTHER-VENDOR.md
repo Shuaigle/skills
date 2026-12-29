@@ -4,7 +4,9 @@ A model from another vendor misses different things than yours does. From Claude
 
 ## When
 
-The session's [other-vendor setting](SESSION-SETTINGS.md) decides: `review`, `grill`, both, or off. A direct request such as "ask Codex too" covers that one question or review. When you ask for the setting, name the vendor and say that the code or plan is sent to it.
+The user decides, once per session, through the [other-vendor setting](SESSION-SETTINGS.md): `review`, `grill`, both, or off. When it is unset, ask at the start of the session's first `grill` or `review`, whatever the size or risk of the work. Name the vendor and say that the code or plan is sent to it. Never turn it on yourself, and skip the question only when that CLI is not installed. A worker that cannot ask treats unset as off.
+
+A direct request such as "ask Codex too" covers that one question or review.
 
 ## Call it
 

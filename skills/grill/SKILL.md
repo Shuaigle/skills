@@ -26,7 +26,9 @@ Finish when every decision needed for the current delivery is settled and its as
 
 ## Other vendor
 
-Before asking me a key decision, one that is costly to undo or where your own pick is a close call, [reach agreement](references/OTHER-VENDOR.md#reach-agreement) with another vendor's agent when the [other-vendor setting](references/SESSION-SETTINGS.md) covers `grill`. When it is unset, ask me once, at the first key decision. Every other question comes straight to me.
+I decide whether this session uses another vendor's agent. When the [other-vendor setting](references/SESSION-SETTINGS.md) is unset, [ask me](references/OTHER-VENDOR.md#when) before the first question.
+
+When it covers `grill`, [reach agreement](references/OTHER-VENDOR.md#reach-agreement) with that agent before asking me a key decision: one that is costly to undo, or where your own pick is a close call. Every other question comes straight to me.
 
 ## Question UI
 

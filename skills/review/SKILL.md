@@ -50,7 +50,7 @@ If this review is your first request, whether you are a subagent or a session, y
 
 Otherwise, dispatch one fresh-context reviewer subagent with the brief below. Split into one reviewer per axis, in parallel, only when the diff is too large for one careful pass. If the harness cannot spawn subagents, review against the same brief yourself.
 
-**Other vendor:** when the [other-vendor setting](../grill/references/SESSION-SETTINGS.md) covers `review`, also send the brief to [another vendor's agent](../grill/references/OTHER-VENDOR.md#call-it), in parallel, even when you are the reviewer yourself. Neither reviewer sees the other's findings. When the setting is unset, ask once, and only for a high-risk change.
+**Other vendor:** when the [other-vendor setting](../grill/references/SESSION-SETTINGS.md) covers `review`, also send the brief to [another vendor's agent](../grill/references/OTHER-VENDOR.md#call-it), in parallel, even when you are the reviewer yourself. Neither reviewer sees the other's findings. When the setting is unset, [ask the user](../grill/references/OTHER-VENDOR.md#when) before dispatching any reviewer.
 
 The reviewer has seen none of this conversation, so the brief carries everything:
 
