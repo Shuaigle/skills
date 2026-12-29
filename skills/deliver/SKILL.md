@@ -1,13 +1,13 @@
 ---
 name: deliver
-description: Run one feature end to end — grill, to-spec, optional to-tickets, implement in fresh subagents, review in a fresh session, to-docs — keeping each step's own checkpoints. With Jev on, Jev picks the optional steps.
+description: Run one feature end to end — grill, to-spec, optional to-tickets, implement in fresh subagents, review in a fresh session, full checks once, to-docs — keeping each step's own checkpoints. With Jev on, Jev picks the optional steps.
 argument-hint: "[docs] | <spec issue URL or path to resume>"
 disable-model-invocation: true
 ---
 
 # Deliver
 
-Carry one feature from discussion to documented, reviewed code. This session is the **conductor**: it runs grill, to-spec, to-tickets and to-docs itself, and hands implement and review to **fresh** workers. A fresh worker knows only its brief: no conversation context, and no account of the design beyond the spec and tickets. It works in this checkout, or this session's worktree, so its commits land on this branch, and this session writes nothing while it runs. The steps below are the fixed flow; [Jev](#route-with-jev) can shorten it.
+Carry one feature from discussion to documented, reviewed code. This session is the **conductor**: it runs grill, to-spec, to-tickets, the full checks and to-docs itself, and hands implement and review to **fresh** workers. A fresh worker knows only its brief: no conversation context, and no account of the design beyond the spec and tickets. It works in this checkout, or this session's worktree, so its commits land on this branch, and this session writes nothing while it runs. The steps below are the fixed flow; [Jev](#route-with-jev) can shorten it.
 
 Run each step by reading its `SKILL.md` and following it. Keep every checkpoint inside a step: grill's questions, to-spec's seam check, to-tickets' breakdown approval, review's fix selection, to-docs' one-at-a-time proposals. Skip only a step's closing instruction to stop and point the user at the next step; continue to the next step instead.
 
@@ -29,13 +29,14 @@ Before step 1, or before the first step of a resumed run, ask once whether this 
 1. **Grill** — [grill](../grill/SKILL.md). The user's confirmation of the summary is the gate to step 2.
 2. **Spec** — [to-spec](../to-spec/SKILL.md). Keep the spec locator. The commit the spec records is the run's **fixed point**.
 3. **Tickets** — decide yourself: skip when the spec is one vertical slice that fits one context; otherwise run [to-tickets](../to-tickets/SKILL.md). State the decision and its reason in one line; do not ask.
-4. **Implement** — in fresh subagents. See below. Done when every ticket, or the spec when there are none, has a handoff that matches the repo; keep the handoffs for steps 5 and 6.
+4. **Implement** — in fresh subagents. See below. Done when every ticket, or the spec when there are none, has a handoff that matches the repo; keep the handoffs for steps 5 to 7.
 5. **Review** — in a fresh session, once, after all implementation. See below.
-6. **Docs** — back in this session, run [to-docs](../to-docs/SKILL.md) with the implementation handoffs and the review fix commits since the fixed point.
+6. **Full checks** — back in this session, once, after the last review fix. See below.
+7. **Docs** — run [to-docs](../to-docs/SKILL.md) with the implementation handoffs and the review fix commits since the fixed point.
 
 ## Route with Jev
 
-When Jev's `skill` decision is on in this conversation, Jev picks which optional steps run. Spec and Implement always run. Send each request below through [Jev's Route](../jev/SKILL.md#route), offering the steps as skill candidates with the descriptions from their `SKILL.md`.
+When Jev's `skill` decision is on in this conversation, Jev picks which optional steps run. Spec, Implement and Full checks always run. Send each request below through [Jev's Route](../jev/SKILL.md#route), offering the steps as skill candidates with the descriptions from their `SKILL.md`.
 
 | When | Task summary | Candidates |
 |---|---|---|
@@ -57,11 +58,12 @@ Start one subagent per ticket in blocking order, or one for the whole spec when 
 - The absolute path of [implement](../implement/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it for this ticket, then return its handoff or stop report.
 - The [waiting rule](#wait-for-and-continue-workers), quoted, for its own long-running commands.
-- After the first ticket: from the earlier handoffs, the newest reading-list entry for each file this ticket touches, and the check commands that passed.
+- That this session runs the full checks after review, so the subagent runs focused checks only.
+- After the first ticket: from the earlier handoffs, the newest reading-list entry for each file this ticket touches, the check commands that passed, and the boxes waiting for the full checks; and any answer the user gave to an earlier stop that applies here, quoted.
 
 When a handoff arrives, check only that it matches the repo: the commits it names exist, none of its changes are left uncommitted when the run may commit, and the ticket's ticked boxes are the ones it reports. Send a mismatch back to that subagent. Reading the diff belongs to review; the next brief takes what it needs from the handoff.
 
-A subagent that cannot proceed from the spec and ticket has found a gap in them. Report its stop under [STOP if](#stop-if) instead of answering from this conversation.
+A subagent that cannot proceed from the spec and ticket has found a gap in them. Handle its stop under [Ask once](#ask-once-reuse-answers); never fill the gap with your own reading of this conversation.
 
 When the harness cannot start a subagent, run implement in this session.
 
@@ -74,9 +76,25 @@ The review session's brief holds:
 - The commit decision from Start, quoted as the user gave it.
 - The absolute path of [review](../review/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it against the fixed point, fix what the user selects, then stop without running to-docs.
+- That this session runs the full checks after review, so the review session runs focused checks only.
+- The user's fix selection, quoted, when they already gave one.
 - The [waiting rule](#wait-for-and-continue-workers), quoted, for its own long-running commands.
 
 When the harness can start a session, start it with that brief and wait for it to finish. The brief names the file because a started session cannot be relied on to invoke `review` by name: its install may be older, or may restrict invocation. Otherwise stop and give the user one command block to paste into a new session, using this install's invocation syntax for `review`; continue at step 6 when the user returns.
+
+## Full checks once
+
+After the last review fix, or after Implement when Review is skipped, run the whole test suite, lint, and the build here. This is the run's only full pass. Then tick the acceptance boxes that waited for it, under [implement](../implement/SKILL.md#loop)'s ticking rules.
+
+Hand a failure to a fresh subagent with the failing command, its output, the run's commits, and the commit decision. Then rerun the failed check and any other the fix could affect. The final report lists these fixes as unreviewed.
+
+## Ask once, reuse answers
+
+Never ask ticket by ticket.
+
+- **Reuse**: an answer the user already gave in this conversation settles the same question on every later ticket and step. Apply it, or send it quoted to the worker that stopped, and list it in the final report.
+- **Collect**: when a ticket stops on anything no earlier answer settles, run the other tickets that neither depend on it nor touch its files, then ask everything still open together. When it left uncommitted changes the next ticket would build on, ask now.
+- **Always ask**: deleting files, pushing, and each change to an existing record in to-docs. An earlier answer never covers these.
 
 ## Wait for and continue workers
 
@@ -91,7 +109,7 @@ Write no state file. Read the spec at the given locator and infer the next step 
 | Artifacts | Next step |
 |---|---|
 | No generated tickets for this spec, no commits after the fixed point | 3 |
-| Tickets with unticked acceptance boxes, or implementation unfinished | 4 |
+| Tickets with unticked acceptance boxes whose command is not a full check, or implementation unfinished | 4 |
 | Implementation complete, review status unknown | Ask whether review finished; then 5 or 6 |
 | Documentation commit citing the implementation | Done |
 
@@ -99,5 +117,5 @@ When the artifacts cannot settle whether a step finished, ask the user one quest
 
 ## STOP if
 
-- A step stops on its own STOP condition, drift check, or conflict. Report it in plain language; the user resumes later with the spec locator.
+- A step stops on its own STOP condition, drift check, or conflict, and [Ask once](#ask-once-reuse-answers) leaves nothing else to run. Report it in plain language; the user resumes later with the spec locator.
 - The fixed point does not resolve to a commit.

@@ -95,7 +95,7 @@ Read back the output, verify its source and blocker links, and require the origi
 
 ## Acceptance criteria
 
-Every criterion carries a command and the output that means it passed. The executor ticks a box by running that command and matching its output, never by judgement, so a criterion written as prose leaves it nothing to run. Keep the commands safe to repeat: tests, builds, queries, read-only checks. The executor runs them more than once.
+Every criterion carries a command and the output that means it passed. The executor ticks a box by running that command and matching its output, never by judgement, so a criterion written as prose leaves it nothing to run. Keep the commands safe to repeat: tests, builds, queries, read-only checks. The executor runs them more than once. Name the narrowest command that proves the criterion, such as one test file: the whole suite, lint, and the build run once, after the last ticket.
 
 - [ ] Criterion — verify: `<command>` → <expected output>
 
