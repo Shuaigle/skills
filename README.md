@@ -19,7 +19,7 @@ Claude Code plugin（自動更新）：
 /plugin install shuaigle@shuaigle
 ```
 
-Codex plugin（含 Jev hooks；從本 repo 安裝）：
+Codex plugin（含 hooks；從本 repo 安裝）：
 
 ```bash
 codex plugin marketplace add ./
@@ -27,6 +27,8 @@ codex plugin add shuaigle@shuaigle
 ```
 
 這組指令已確認 Codex CLI `0.162.1` 支援。安裝後在 `/hooks` 檢查定義，由使用者批准 hook trust，再手動啟用 Jev。symlink／skills.sh 只安裝 skill；Codex plugin 的 hooks 見 [Codex 路由](./skills/jev/references/codex-native.md)。
+
+兩邊的 plugin 都帶一個重測試 hook：agent 直接跑 UI、E2E、容器測試，或 Gradle 的 `check`／`build` 時會被擋下，提醒等任務完成或接近完成；到時改用 [heavy_tests.py](./skills/implement/scripts/heavy_tests.py) 跑，同一台電腦一次只跑一個。認不出的指令一律放行，自己在終端機跑的不受影響。symlink／skills.sh 裝法沒有這個 hook，規則仍寫在 `implement`。
 
 開發模式（symlink，`git pull` 即更新）：
 
@@ -50,7 +52,7 @@ cd skills && ./scripts/link-skills.sh
 | [browser-qa](./skills/browser-qa/SKILL.md) | model | 在隔離瀏覽器驗收本機真實流程，記錄預期、實際結果與最小執行證據 |
 | [to-spec](./skills/to-spec/SKILL.md) | user | 把已確認需求收斂成自足、可驗收的 spec；優先更新同功能原票的 spec 區塊並保留人工內容，無原票才新建 issue；無 GitHub 遠端則寫入 `.scratch/<feature>/spec.md` |
 | [to-tickets](./skills/to-tickets/SKILL.md) | user | 把 spec 純轉譯成 tracer-bullet tickets（可工作的縱切）；有 GitHub 遠端就一票一個 issue（來源是 issue 時掛為其 sub-issue），否則一票一個本地檔案；保留來源區段與 hash（spec 區塊外文字不影響）、驗收指令、STOP 條件與 blocking 關係 |
-| [implement](./skills/implement/SKILL.md) | user | 照 spec/tickets 實作：drift check、`tdd`、跑指令驗收、授權後 commit；每張票只跑相關測試，全量檢查在最後一張票後跑一次；問題集中問，答過的沿用；交接目標 repo、來源、實作 commit、驗證結果與下一張票的閱讀清單，供獨立 `review` 及 `to-docs` 接續 |
+| [implement](./skills/implement/SKILL.md) | user | 照 spec/tickets 實作：drift check、`tdd`、跑指令驗收、授權後 commit；每張票只跑相關的輕量測試，全量檢查與重的測試（UI、E2E、容器）等全部完成或接近完成才跑，一次一個；問題集中問，答過的沿用；交接目標 repo、來源、實作 commit、驗證結果與下一張票的閱讀清單，供獨立 `review` 及 `to-docs` 接續 |
 | [review](./skills/review/SKILL.md) | model | 在沒寫過這段 code 的 session 三軸審 diff（含未 commit 與 untracked）：Spec、Correctness、Standards 分開報告，改到介面時加 UI/UX 軸，只查這次改動碰得到的維度；作者的設計文件只當待驗證的說法；逐條開檔驗證，外部 review 意見也走同一套；只跑相關測試，不跑全量；每個 session 由使用者決定要不要加不同廠商的 agent（Claude Code 找 Codex，Codex 找 Claude）唯讀同審，對方達用量上限就停止呼叫 |
 | [to-docs](./skills/to-docs/SKILL.md) | user | 從完成的實作脈絡與 commits 蒸餾術語、決策，寫進實作目標專案的既有文檔，並確認專案指示檔有一行指向這些記錄；支援 issue 或本地規劃來源，文檔獨立 commit |
 | [deliver](./skills/deliver/SKILL.md) | user | 一個指令串接 grill → to-spec →（視規模）to-tickets → implement → review → 全量檢查一次 → to-docs；保留各步驟的確認點，commit、review 修正範圍等制式詢問整個 session 只問一次，各票的問題集中問、答過的沿用；implement 由 fresh-context subagent 逐票執行，review 在沒寫過 code 的新 session 跑，to-docs 回原 session；Jev 的 skill 決策開啟時，由 Jev 決定 grill、to-tickets、review、to-docs 跑或略過，並替實作 subagent 挑 skills；中斷後給 spec 位置續跑 |

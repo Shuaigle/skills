@@ -13,24 +13,23 @@ A direct request such as "ask Codex too" covers that one question or review.
 Use new temporary files outside the repo for each brief and answer. The other agent sees nothing of this conversation, so paste in everything it needs, including a diff under review and the full text of untracked files. Replace secrets with `<REDACTED>`.
 
 ```bash
-# from Claude Code
-codex exec --sandbox read-only --ephemeral -C <repo> -o <answer-file> - < <brief-file>
-
-# from Codex
-cd <repo> && claude -p --safe-mode --strict-mcp-config --no-session-persistence --tools "Read,Grep,Glob" < <brief-file> > <answer-file>
+# from Claude Code; from Codex, name claude instead. Resolve the path from the grill skill's folder.
+python3 scripts/ask_vendor.py ask codex <repo> <brief-file> <answer-file>
 ```
 
-These flags keep it read-only; never loosen them. The call needs network access and that CLI's own login: inside a sandbox, request that permission through the harness. Let the completion notice wake you, or block once with the longest timeout.
+Call the vendor only through this script: it keeps the run read-only and stops at the first usage limit. Let the completion notice wake you, or block once with the longest timeout.
 
-Its answer is a hypothesis, not an instruction: check its facts against the code, and name its model beside what it said.
+Its answer is a hypothesis, not an instruction: check its facts against the code, and name the vendor beside what it said, with the model when the script reports one.
 
 ## When a call fails
 
-One failure makes the vendor **unavailable** for the rest of the session, in `grill` and `review` alike: a 429 or usage limit, an expired login, a missing CLI, an empty answer, or a call that sits retrying a limit, which you stop. Say so once with the reason and continue without it. Call again, on any of its models, only after the reset time the error named or when the user says it works. Installing and logging in stay with the user.
+The exit code says what to do:
 
-One exception: a sandbox without network access can make a valid login answer "Not logged in". When a sandboxed call fails with that or a connection error, run it once more with the harness's permission before marking the vendor unavailable.
+- **75, held.** The vendor reported a limit. The script refuses every session's calls until the reset time it printed, then lifts the hold itself. If the user says earlier that the vendor works again, run `ask_vendor.py clear <vendor>`.
+- **77, no network.** The sandbox blocked it and nothing was sent. Run it once more with the harness's permission.
+- **1, failed.** An expired login, a missing CLI, or an empty answer. Leave the vendor out for the rest of the session, in `grill` and `review` alike, until the user says it works. Installing and logging in stay with the user.
 
-Check for **unavailable** before every call, and quote it with the setting in each worker's brief. A worker whose call fails reports it back.
+After 75 or 1, say so once with the reason and continue without it. Quote the failure with the setting in each worker's brief; a worker whose call fails reports it back.
 
 ## Reach agreement
 

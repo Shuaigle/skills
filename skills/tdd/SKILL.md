@@ -35,4 +35,5 @@ When nothing has settled them, ask: "What's the public interface, and which seam
 
 - **Red before green.** Write the failing test first, then only enough code to pass it. Don't anticipate future tests or add speculative features.
 - **One slice at a time.** One seam, one test, one minimal implementation per cycle.
+- **Heavy tests are the exception to red first.** At a seam only a [heavy test](../implement/SKILL.md#loop) reaches, write the test in its cycle and run it when the whole task is done or nearly done.
 - **Refactoring is not part of the loop.** It belongs to the review stage after the loop, not the red → green implementation cycle.

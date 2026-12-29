@@ -5,7 +5,7 @@ description: Browser acceptance checks for a running local app. Use to verify an
 
 # Browser QA
 
-Verify the running app, not a mockup or the source diff. Use `diagnosing-bugs` instead when the request is to reproduce or diagnose a reported bug rather than check an agreed outcome. Use the repository's existing browser tests and fixtures before opening a manual browser session. Do not add a test framework, install tools, or change global agent configuration.
+Verify the running app, not a mockup or the source diff. As part of a larger task, run once its code is done or nearly done, not after each ticket, and close the browser and servers you started. Use `diagnosing-bugs` instead when the request is to reproduce or diagnose a reported bug rather than check an agreed outcome. Use the repository's existing browser tests and fixtures before opening a manual browser session. Do not add a test framework, install tools, or change global agent configuration.
 
 1. **Pin the scenario.** Read the relevant ticket, acceptance criteria, and dev/test instructions. Record the revision or build, local URL, fixture, expected visible result, and the action that proves it. If the repo has a test that exercises the same flow and assertion, run its focused command first.
 2. **Isolate the run.** Use the repo's local start command, an isolated browser context, and synthetic data. Confirm the active origin and test backend before any write; stop if a scenario can touch production, a live integration, or a personal account. If the local app, fixture, or browser isn't available, say what is blocked. Do not substitute someone's signed-in browser, a public app, or a credential file.

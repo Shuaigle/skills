@@ -1,4 +1,7 @@
 {
-  "description": "Jev session-scoped native Claude Code model routing",
-  "modules": ["../skills/jev/claude/register.js"]
+  "description": "Jev session-scoped native Claude Code model routing, and the heavy-test gate",
+  "modules": ["../skills/jev/claude/register.js"],
+  "hooks": {
+    "PreToolUse": [{"matcher": "Bash", "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/implement/scripts/heavy_tests.py\" hook", "timeout": 10}]}]
+  }
 }

@@ -29,9 +29,13 @@ In each stop report, explain the exact condition in plain language.
 
 Use the bundled `tdd` skill where possible, at pre-agreed seams.
 
-Per ticket, run **focused checks**: typechecking and the test files for the code you changed, building only when one of them needs the built output. Run the **full checks** (the whole test suite, lint, and the build) once, after the last code change of the last ticket, or leave them to the caller when the brief says so. After fixing a failed full check, rerun it and any other the fix could affect.
+Per ticket, run **focused checks**: typechecking and the light test files for the code you changed, building only when one of them needs the built output.
 
-The full checks also verify every acceptance criterion that names the same command. Until they run, leave that box `[ ]` and list it in the handoff as waiting for them. That one run also stands in for a project rule to run the whole suite before finishing or committing, so commit each ticket on its focused checks. Commit and push hooks still run as configured.
+The **full checks** are lint, the build, and the whole test suite, including every **heavy test**: UI, end-to-end, container-backed, or taking minutes. They wait until the whole task is done or nearly done: the code of every ticket you were asked to do is written and at most small fixes remain. This holds for a heavy test of the current ticket too. Run each check once at that point, or leave them all to the caller when the brief says so. After fixing a failure, rerun it and any other check the fix could affect.
+
+Put `python3 scripts/heavy_tests.py run`, resolved from this skill's folder, in front of every heavy test command: it waits for heavy tests from other sessions, so only one runs on the machine. The plugin's hook refuses the ones it recognises without it. Afterwards shut down the simulators, browsers, servers, and containers you started.
+
+The full checks also verify every acceptance criterion that names one of their commands. Until they run, leave that box `[ ]` and list it in the handoff as waiting for them. That one run also stands in for a project rule to run the whole suite before finishing or committing, so commit each ticket on its focused checks. Commit and push hooks still run as configured.
 
 Done = every acceptance criterion verified by running its command, not by judgement, or listed as waiting for the full checks. Tick a criterion's checkbox once its command has run and the output matched. A check that failed, or that you never ran, stays `[ ]`.
 
