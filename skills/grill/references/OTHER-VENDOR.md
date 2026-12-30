@@ -14,8 +14,11 @@ Use new temporary files outside the repo for each brief and answer. The other ag
 
 ```bash
 # from Claude Code; from Codex, name claude instead. Resolve the path from the grill skill's folder.
-python3 scripts/ask_vendor.py ask codex <repo> <brief-file> <answer-file>
+python3 scripts/ask_vendor.py ask codex <repo> <brief-file> <answer-file>             # a grill question
+python3 scripts/ask_vendor.py review codex <task> <repo> <brief-file> <answer-file>   # a review
 ```
+
+A task gets **three reviews** in total, across rounds, sessions, and vendors; the script counts the answered ones. Name the task by its spec's feature slug, else its issue number, else its branch, or a short slug for the change on the default branch, so every round counts against the same name.
 
 Call the vendor only through this script: it keeps the run read-only and stops at the first usage limit. Let the completion notice wake you, or block once with the longest timeout.
 
@@ -26,10 +29,11 @@ Its answer is a hypothesis, not an instruction: check its facts against the code
 The exit code says what to do:
 
 - **75, held.** The vendor reported a limit. The script refuses every session's calls until the reset time it printed, then lifts the hold itself. If the user says earlier that the vendor works again, run `ask_vendor.py clear <vendor>`.
+- **76, three reviews used.** Finish with your own reviewer alone.
 - **77, no network.** The sandbox blocked it and nothing was sent. Run it once more with the harness's permission.
 - **1, failed.** An expired login, a missing CLI, or an empty answer. Leave the vendor out for the rest of the session, in `grill` and `review` alike, until the user says it works. Installing and logging in stay with the user.
 
-After 75 or 1, say so once with the reason and continue without it. Quote the failure with the setting in each worker's brief; a worker whose call fails reports it back.
+After 75, 76, or 1, say so once with the reason and continue without it. Quote the failure with the setting in each worker's brief; a worker whose call fails reports it back.
 
 ## Reach agreement
 

@@ -40,14 +40,22 @@ class AskVendorTests(unittest.TestCase):
     def run_script(self, *args, **environment):
         code = (f"import sys; sys.path.insert(0, {str(SCRIPT.parent)!r}); import ask_vendor; "
                 f"ask_vendor.HOLD = {str(self.root / 'hold-{}-{}')!r}; "
+                f"ask_vendor.REVIEW_SLOT = {str(self.root / 'slot-{}-{}-{}')!r}; "
                 "sys.exit(ask_vendor.main(sys.argv[1:]))")
         env = {**os.environ, "CODEX_SANDBOX_NETWORK_DISABLED": "",
                "PATH": f"{self.root / 'bin'}:{os.environ['PATH']}", **environment}
         return subprocess.run([sys.executable, "-c", code, *args], capture_output=True, text=True, env=env, timeout=30)
 
-    def ask(self, vendor, *lines, **environment):
+    def fake(self, *lines):
         (self.root / "script").write_text("\n".join(
             line if isinstance(line, str) else json.dumps(line) for line in lines))
+
+    def review(self, vendor, task, *lines, repo=None):
+        self.fake(*lines)
+        return self.run_script("review", vendor, task, str(repo or self.root), str(self.root / "brief"), str(self.answer))
+
+    def ask(self, vendor, *lines, **environment):
+        self.fake(*lines)
         return self.run_script("ask", vendor, str(self.root), str(self.root / "brief"), str(self.answer), **environment)
 
     def calls(self):
@@ -102,6 +110,29 @@ class AskVendorTests(unittest.TestCase):
         self.assertEqual(self.ask("codex", mention, "ANSWER handles 429").returncode, 0)
         allowed = {"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "resetsAt": time.time() + 99}}
         self.assertEqual(self.ask("claude", allowed, {"type": "result", "result": "ok"}).returncode, 0)
+
+    def test_a_task_gets_three_reviews_across_vendors_and_worktrees(self):
+        repo, tree = self.root / "repo", self.root / "tree"
+        for command in (["init", "-q", str(repo)],
+                        ["-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                         "commit", "-q", "--allow-empty", "-m", "x"],
+                        ["-C", str(repo), "worktree", "add", "-q", str(tree)]):
+            subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *command], check=True, capture_output=True)
+        answered = {"type": "result", "is_error": False, "result": "fine"}
+        self.assertIn("review 1 of 3", self.review("codex", "inbox-search", "ANSWER a", repo=repo).stdout)
+        self.assertEqual(self.review("claude", "Inbox-Search ", answered, repo=tree).returncode, 0)
+        self.assertIn("review 3 of 3", self.review("codex", "inbox-search", "ANSWER c", repo=repo).stdout)
+        sent = len(self.calls())
+        self.assertEqual(self.review("codex", "inbox-search", "ANSWER d", repo=repo).returncode, 76)
+        self.assertEqual(self.review("claude", "inbox-search", answered, repo=tree).returncode, 76)
+        self.assertEqual(len(self.calls()), sent)
+        self.assertEqual(self.review("codex", "other-task", "ANSWER e", repo=repo).returncode, 0)
+        self.assertEqual(self.ask("codex", "ANSWER grill").returncode, 0)
+
+    def test_reviews_without_an_answer_are_not_counted(self):
+        for _ in range(4):
+            self.assertEqual(self.review("codex", "task", "EXIT 1").returncode, 1)
+        self.assertIn("review 1 of 3", self.review("codex", "task", "ANSWER a").stdout)
 
     def test_a_sandbox_without_network_sends_nothing(self):
         done = self.ask("claude", "ANSWER x", CODEX_SANDBOX_NETWORK_DISABLED="1")

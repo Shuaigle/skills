@@ -2,12 +2,16 @@
 """Ask another vendor's CLI one read-only question, and stop asking once it reports a limit.
 
 ask_vendor.py ask codex|claude REPO BRIEF_FILE ANSWER_FILE
+ask_vendor.py review codex|claude TASK REPO BRIEF_FILE ANSWER_FILE
 ask_vendor.py clear codex|claude      drop the hold after the user says the vendor works again
 
-Exit 0: answered. 1: failed. 75: held by a usage limit, nothing was sent. 77: this sandbox has
-no network, nothing was sent.
+`review` answers at most three times per task and repo, across vendors and sessions.
+
+Exit 0: answered. 1: failed. 75: held by a usage limit. 76: the task has had its three reviews.
+77: this sandbox has no network. Nothing is sent on 76 or 77, or while a hold lasts.
 """
 
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -22,6 +26,8 @@ import time
 TIMEOUT = 1200
 DEFAULT_HOLD = 5 * 3600
 HOLD = "/tmp/shuaigle-{}-limit-{}.json"
+REVIEWS_PER_TASK = 3
+REVIEW_SLOT = "/tmp/shuaigle-review-{}-{}-{}"
 LIMIT = re.compile(r"\b429\b|usage limit|rate.?limit|too many requests|hit your\b.*\blimit|quota", re.I)
 VENDORS = {
     "codex": ["codex", "exec", "--json", "--sandbox", "read-only", "--ephemeral"],
@@ -159,9 +165,44 @@ def ask(vendor, repo, brief, answer):
     return 1
 
 
+def take_review_slot(task, repo):
+    """Claim one of the task's reviews as (number, file), or None when all are used."""
+    shared = subprocess.run(["git", "-C", repo, "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            capture_output=True, text=True).stdout.strip()
+    identity = f"{shared or Path(repo).resolve()}\n{' '.join(task.casefold().split())}"
+    key = hashlib.sha256(identity.encode()).hexdigest()[:16]
+    for number in range(1, REVIEWS_PER_TASK + 1):
+        slot = Path(REVIEW_SLOT.format(os.getuid(), key, number))
+        try:
+            os.close(os.open(slot, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+            return number, slot
+        except FileExistsError:
+            continue
+    return None
+
+
+def review(vendor, task, repo, brief, answer):
+    claimed = take_review_slot(task, repo)
+    if claimed is None:
+        print(f"{task}: another vendor has already reviewed this task {REVIEWS_PER_TASK} times")
+        return 76
+    number, slot = claimed
+    code = None
+    try:
+        code = ask(vendor, repo, brief, answer)
+    finally:
+        if code != 0:
+            slot.unlink(missing_ok=True)
+    if code == 0:
+        print(f"review {number} of {REVIEWS_PER_TASK} for {task}")
+    return code
+
+
 def main(args):
     if len(args) == 5 and args[0] == "ask" and args[1] in VENDORS:
         return ask(*args[1:])
+    if len(args) == 6 and args[0] == "review" and args[1] in VENDORS and args[2].strip():
+        return review(*args[1:])
     if len(args) == 2 and args[0] == "clear" and args[1] in VENDORS:
         hold_path(args[1]).unlink(missing_ok=True)
         return 0
