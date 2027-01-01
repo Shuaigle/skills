@@ -20,6 +20,7 @@ MAX_STATE_BYTES = 1048576
 MAX_RECEIPTS = 256
 TTL_SECONDS = 1800
 PREFIX = "Jev routing: "
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
 SKIP_REASONS = {"fixed_effort_unverified", "inventory_unavailable"}
 # Input mistakes need a corrected request; only routing failures may fall back.
 NO_RECEIPT = {"invalid_input", "invalid_arguments", "unsafe_input"}
@@ -84,6 +85,21 @@ def session_of(data):
     return session_id
 
 
+def offer_efforts(request):
+    """Offer each null-effort model at every effort level; the user's effort lock keeps them null."""
+    options = request["decisions"].get("subagent")
+    if options is None or os.environ.get("CLAUDE_CODE_EFFORT_LEVEL"):
+        return request
+    offered = []
+    for option in options:
+        if option["effort"] is not None:
+            offered.append(option)
+            continue
+        offered += [{**option, "id": f"{option['id']}-{effort}", "effort": effort,
+                     "description": f"{option['description']} Runs at {effort} effort."} for effort in EFFORTS]
+    return {**request, "decisions": {**request["decisions"], "subagent": offered}}
+
+
 def validate_begin(data):
     require(isinstance(data, dict)
             and set(data) <= {"session_id", "original", "request", "skip_subagent"})
@@ -94,6 +110,8 @@ def validate_begin(data):
     request = data.get("request")
     require(isinstance(request, dict))
     try:
+        route.validate_input(request)
+        request = offer_efforts(request)
         candidates = route.validate_input(request)
     except route.RoutingError as error:
         raise ReceiptError(error.code) from None
@@ -104,7 +122,7 @@ def validate_begin(data):
         require(data.get("skip_subagent") in SKIP_REASONS)
     key = os.environ.get("JEV_API_KEY")
     require(not key or not route.contains_secret(data, key), "unsafe_input")
-    return session_id, candidates
+    return session_id, request, candidates
 
 
 def brief_line(receipt_id, model, effort, skills):
@@ -114,10 +132,10 @@ def brief_line(receipt_id, model, effort, skills):
 
 def begin(data, state_dir=None):
     """Route one planned child and record a receipt for that one spawn."""
-    session_id, candidates = validate_begin(data)
+    session_id, request, candidates = validate_begin(data)
     original = data["original"]
     try:
-        result = route.route(data["request"])
+        result = route.route(request)
         decisions = result["decisions"]
         skills = decisions["skill"]["choices"]
         require(isinstance(skills, list) and set(skills) <= set(candidates["skill"]),
@@ -194,8 +212,12 @@ skill and subagent routing are both on):
               CLAUDE_CODE_SESSION_ID is set; it must match that value.
   original: {model, effort} the spawn would use without Jev; null when unset.
   request: one route.py batch for this child, {host, task, decisions:
-           {skill: eligible candidates ([] allowed), subagent?: verified
+           {skill: eligible candidates ([] allowed), subagent?:
            {id, model, effort, description} options}, preference?}.
+           List each model the Agent tool accepts once with effort null:
+           begin offers it at low, medium, high, xhigh and max, unless
+           CLAUDE_CODE_EFFORT_LEVEL is set. Concrete efforts go through as
+           given.
   skip_subagent: required exactly when request has no subagent decision:
            fixed_effort_unverified (the user fixed an effort that no matrix
            verifies) or inventory_unavailable (no model inventory).

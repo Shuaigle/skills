@@ -5,10 +5,11 @@ ask_vendor.py ask codex|claude REPO BRIEF_FILE ANSWER_FILE
 ask_vendor.py review codex|claude TASK REPO BRIEF_FILE ANSWER_FILE
 ask_vendor.py clear codex|claude      drop the hold after the user says the vendor works again
 
-`review` answers at most three times per task and repo, across vendors and sessions.
+`review` answers at most three times per task and repo, across vendors and sessions. Its brief must
+say where the code around the diff lives, under a `## Related code` heading, or `none` and why.
 
-Exit 0: answered. 1: failed. 75: held by a usage limit. 76: the task has had its three reviews.
-77: this sandbox has no network. Nothing is sent on 76 or 77, or while a hold lasts.
+Exit 0: answered. 1: failed. 2: wrong arguments or brief. 75: held by a usage limit. 76: the task has had its three reviews.
+77: this sandbox has no network. Nothing is sent on 2, 76 or 77, or while a hold lasts.
 """
 
 import hashlib
@@ -29,6 +30,7 @@ HOLD = "/tmp/shuaigle-{}-limit-{}.json"
 REVIEWS_PER_TASK = 3
 REVIEW_SLOT = "/tmp/shuaigle-review-{}-{}-{}"
 LIMIT = re.compile(r"\b429\b|usage limit|rate.?limit|too many requests|hit your\b.*\blimit|quota", re.I)
+RELATED_CODE = re.compile(r"^#+ *related code\b.*\n\s*(?!##? )\S", re.I | re.M)
 VENDORS = {
     "codex": ["codex", "exec", "--json", "--sandbox", "read-only", "--ephemeral"],
     "claude": ["claude", "-p", "--safe-mode", "--strict-mcp-config", "--no-session-persistence",
@@ -182,6 +184,10 @@ def take_review_slot(task, repo):
 
 
 def review(vendor, task, repo, brief, answer):
+    if not RELATED_CODE.search(Path(brief).read_text()):
+        print("The brief does not say where the code around the diff lives, such as the other side of an API. "
+              "Add it under `## Related code`, or write `none` and why.")
+        return 2
     claimed = take_review_slot(task, repo)
     if claimed is None:
         print(f"{task}: another vendor has already reviewed this task {REVIEWS_PER_TASK} times")

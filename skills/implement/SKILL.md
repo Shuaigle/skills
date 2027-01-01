@@ -53,6 +53,7 @@ Report a handoff for each affected project:
 - The spec/ticket URLs or local paths, when present.
 - The implementation commits, or an explicit statement that the work is uncommitted.
 - The checks that passed and their commands, the boxes waiting for the full checks, remaining blockers, and decisions that may deserve project documentation.
+- The **related code** in other repos that this work calls or serves: its checkout path, branch and commit, and the files that matter. The reviewer starts there.
 - When tickets remain, a **reading list**: the repo-relative path of each file you changed or had to understand, with its line ranges and what they hold.
 - Existing project documentation locations, when known; otherwise let `to-docs` discover them.
 

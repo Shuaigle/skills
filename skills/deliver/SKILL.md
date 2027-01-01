@@ -72,7 +72,7 @@ When the harness cannot start a subagent, run implement in this session.
 The review session's brief holds:
 
 - The target repo, spec and ticket locators, the fixed point, and the implementation commits.
-- The checks that passed, from the implement handoffs.
+- The checks that passed and the related code, from the implement handoffs.
 - The commit, review-fixes and other-vendor settings, quoted.
 - The absolute path of [review](../review/SKILL.md)'s `SKILL.md`, resolved from this skill's directory.
 - The instruction: read that file and follow it against the fixed point, fix what the review-fixes setting selects, then stop without running to-docs.

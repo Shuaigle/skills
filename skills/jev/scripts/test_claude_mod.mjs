@@ -85,7 +85,7 @@ function host(options = {}) {
 }
 
 // The agent's begin step: the real helper with a stubbed router answer or failure.
-function prepare(h, { original = { model: null, effort: null }, answer, error, skip, subagent = [
+function prepare(h, { original = { model: null, effort: null }, answer, error, skip, effortEnv = '', subagent = [
   { id: 'fast', model: 'haiku', effort: 'low', description: 'Fast child' },
   { id: 'deep', model: 'opus', effort: 'high', description: 'Deep child' }] } = {}) {
   const skills = [{ id: 'testing', description: 'Write behavioral tests' }];
@@ -99,7 +99,8 @@ function prepare(h, { original = { model: null, effort: null }, answer, error, s
     + 'route.route=fake\nsys.exit(claude_route.main(["begin"]))';
   const input = { session_id: h.session, original, request: { host: 'Claude Code',
     task: 'Review a bounded module', decisions }, ...(skip ? { skip_subagent: skip } : {}) };
-  const run = python(['-c', code], JSON.stringify(input), h.state, { JEV_TEST_ROUTE: JSON.stringify(stub) });
+  const run = python(['-c', code], JSON.stringify(input), h.state, { JEV_TEST_ROUTE: JSON.stringify(stub),
+    CLAUDE_CODE_EFFORT_LEVEL: effortEnv });
   assert.equal(run.exitCode, 0, run.stdout + run.stderr);
   return JSON.parse(run.stdout);
 }
@@ -369,9 +370,8 @@ test('combined routing applies a matching receipt without a native request', asy
   const rules = status.context[0];
   assert.match(rules, /one combined Jev batch per child unit/);
   assert.match(rules, /native hook never reroutes this combined path/);
-  assert.match(rules, /report effort-routing unavailable/);
-  assert.match(rules, /keep model and skill decisions in that same batch/);
-  assert.match(rules, /effort:null means omit Agent.effort and use host-controlled effort/);
+  assert.match(rules, /the helper offers it at every effort level/);
+  assert.match(rules, /null effort in the result means omit Agent.effort and use host-controlled effort/);
   assert.match(rules, /concrete effort is this skill's explicit per-invocation instruction/);
   assert.ok(rules.includes(`python3 '${HELPER}' begin`));
   assert.ok(rules.includes('"session_id":"session-a"'));
@@ -682,16 +682,15 @@ test('only the Agent tool call reveals explicit effort; the spawn input has no e
   assert.equal(h.calls.processes.length, 1);
 });
 
-test('combined default-effort receipts leave Agent.effort unset without a second routing call', async () => {
+test('a user effort lock leaves Agent.effort unset in combined receipts without a second routing call', async () => {
   const h = host(); await h.command('on');
-  const receipt = prepare(h, { subagent: [{ id: 'model-only', model: 'haiku', effort: null,
-    description: 'Haiku; effort capability unavailable' }] });
+  const locked = { effortEnv: 'medium', subagent: [{ id: 'model-only', model: 'haiku', effort: null, description: 'Haiku' }] };
+  const receipt = prepare(h, locked);
   assert.deepEqual([receipt.model, receipt.effort], ['haiku', null]);
   const prepared = briefed('combined-default', receipt);
   assert.equal(await combined(h, prepared, null), prepared);
   assert.equal(await spawn(h, { ...prepared }).then(value => value.model), 'haiku');
-  const pinned = briefed('combined-pinned', prepare(h, { subagent: [{ id: 'model-only', model: 'haiku',
-    effort: null, description: 'Haiku; effort capability unavailable' }] }));
+  const pinned = briefed('combined-pinned', prepare(h, locked));
   assert.ok((await combined(h, pinned, 'low', () => h.event('agent.spawn', pinned, async () => {}))).deny);
   assert.equal(h.calls.processes.length, 0);
   assert.equal(h.calls.configs, 0);
@@ -962,8 +961,9 @@ test('known exclusions guard fresh and cached native/combined choices without ne
   const h = host({ rows, choice: 'fable' }); await h.command('on subagent');
   await spawn(h, child('cached-native'), 'claude-fable-5-1');
   await h.command('on skill');
-  const receipt = prepare(h, { subagent: [{ id: 'fable', model: 'fable', effort: null, description: 'Fable' }] });
-  await combined(h, briefed('cached-combined', receipt), null, () => spawn(h, briefed('cached-combined', receipt), 'claude-fable-5-1'));
+  const receipt = prepare(h, { answer: 'fable-low',
+    subagent: [{ id: 'fable', model: 'fable', effort: null, description: 'Fable' }] });
+  await combined(h, briefed('cached-combined', receipt), 'low', () => spawn(h, briefed('cached-combined', receipt), 'claude-fable-5-1'));
   await h.command('exclude fable');
   let count = 0;
   for (const e of [child('cached-combined'), child('fresh', { model: 'claude-fable-5-1' })]) {

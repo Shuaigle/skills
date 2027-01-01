@@ -51,7 +51,8 @@ class ReceiptTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
-        patch.dict(os.environ, {"JEV_API_KEY": SECRET, "CLAUDE_CODE_SESSION_ID": ""}).start()
+        patch.dict(os.environ, {"JEV_API_KEY": SECRET, "CLAUDE_CODE_SESSION_ID": "",
+                                 "CLAUDE_CODE_EFFORT_LEVEL": ""}).start()
         self.router = patch.object(route, "route", side_effect=recommendation).start()
         self.addCleanup(patch.stopall)
 
@@ -82,6 +83,24 @@ class ReceiptTests(unittest.TestCase):
                          {"receipt": receipt["receipt_id"], "model": "opus", "effort": "high",
                           "skills": ["testing"]})
         self.router.assert_called_once()
+
+    def test_null_effort_models_are_offered_at_every_effort_level(self):
+        data = prepared()
+        data["request"]["decisions"]["subagent"] = [
+            {"id": "deep", "model": "opus", "effort": None, "description": "Deep child."}, OPTIONS[0]]
+        self.router.side_effect = lambda sent: {**recommendation(sent), "decisions": {
+            "skill": {"choices": []}, "subagent": {"choice": "deep-low"}}}
+        receipt = self.begin(data)
+        self.assertEqual((receipt["model"], receipt["effort"]), ("opus", "low"))
+        offered = self.router.call_args.args[0]["decisions"]["subagent"]
+        self.assertEqual([(item["model"], item["effort"]) for item in offered],
+                         [("opus", effort) for effort in receipts.EFFORTS] + [("haiku", "low")])
+        self.assertEqual(offered[0]["description"], "Deep child. Runs at low effort.")
+        self.claim(receipt)
+        with patch.dict(os.environ, {"CLAUDE_CODE_EFFORT_LEVEL": "high"}):
+            self.router.side_effect = lambda sent: {**recommendation(sent), "decisions": {
+                "skill": {"choices": []}, "subagent": {"choice": "deep"}}}
+            self.assertIsNone(self.begin(data)["effort"])
 
     def test_matching_spawn_claims_the_receipt_once(self):
         receipt = self.begin()

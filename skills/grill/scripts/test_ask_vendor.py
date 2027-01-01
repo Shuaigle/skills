@@ -50,8 +50,9 @@ class AskVendorTests(unittest.TestCase):
         (self.root / "script").write_text("\n".join(
             line if isinstance(line, str) else json.dumps(line) for line in lines))
 
-    def review(self, vendor, task, *lines, repo=None):
+    def review(self, vendor, task, *lines, repo=None, brief="diff\n\n## Related code\n\nnone: one file\n"):
         self.fake(*lines)
+        (self.root / "brief").write_text(brief)
         return self.run_script("review", vendor, task, str(repo or self.root), str(self.root / "brief"), str(self.answer))
 
     def ask(self, vendor, *lines, **environment):
@@ -133,6 +134,15 @@ class AskVendorTests(unittest.TestCase):
         for _ in range(4):
             self.assertEqual(self.review("codex", "task", "EXIT 1").returncode, 1)
         self.assertIn("review 1 of 3", self.review("codex", "task", "ANSWER a").stdout)
+
+    def test_a_review_brief_must_say_where_the_related_code_is(self):
+        for brief in ("diff", "## Related code\n", "## Related code\n\n## Axes\ntext", "see Related code\ntext"):
+            with self.subTest(brief):
+                done = self.review("codex", "task", "ANSWER a", brief=brief)
+                self.assertEqual((done.returncode, self.calls()), (2, []))
+        for brief in ("## Related code\n\n- `/srv/api` on main\n", "## Related code\n### api\n`/srv/api`\n"):
+            self.assertEqual(self.review("codex", "task", "ANSWER a", brief=brief).returncode, 0)
+        self.assertIn("review 3 of 3", self.review("codex", "task", "ANSWER a").stdout)
 
     def test_a_sandbox_without_network_sends_nothing(self):
         done = self.ask("claude", "ANSWER x", CODEX_SANDBOX_NETWORK_DISABLED="1")
