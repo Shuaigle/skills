@@ -1,7 +1,7 @@
 {
   "name": "shuaigle",
-  "version": "0.18.23",
-  "description": "15 個 agent skills：grill、prototype-logic、browser-qa、to-spec、to-tickets、implement、review、to-docs、deliver、retro、tdd、diagnosing-bugs、codebase-design、writing-great-skills、jev。設計從直接方案出發，新增機制須有當前需求或限制的依據，決策與 spec 聚焦已確認範圍。逐題決策（改到介面時先問要不要 demo）、邏輯原型、本機瀏覽器驗收、GitHub 原票 spec 區塊更新與票券（無原票才建 spec issue，無 GitHub 遠端則本地）、三軸 review（改到介面時加 UI/UX 軸，並告訴審查者前後端等相關程式碼在哪）、目標專案文檔蒸餾與實作交接、一個指令串接 grill 到 to-docs（implement 在 fresh-context subagent、review 在新 session，全量與重的測試等全部完成或接近完成才跑，改過的畫面用每種身分走一遍，commit、push 等制式詢問整個 session 只問一次，review 與 grill 可加不同廠商的 agent、同一任務最多審三次；Jev 開啟時由 Jev 決定可略步驟與實作 subagent 的 skills）、session 回顧與使用者啟用的 Jev skills／subagent 模型及 effort 決策；每個獨立子任務只問一次並重用。Claude 原生整合支援手動排除模型；Codex 支援 Markdown 技能命令並讀回實際旗標。開關跨 session 保存（Claude 含排除清單），合併路由以收據核對派送，未知額度仍可路由。",
+  "version": "0.19.0",
+  "description": "16 個 agent skills：grill、prototype-logic、browser-qa、to-spec、to-tickets、implement、review、to-docs、deliver、release、retro、tdd、diagnosing-bugs、codebase-design、writing-great-skills、jev。設計從直接方案出發，新增機制須有當前需求或限制的依據，決策與 spec 聚焦已確認範圍。逐題決策（改到介面時先問要不要 demo）、邏輯原型、本機瀏覽器驗收、GitHub 原票 spec 區塊更新與票券（無原票才建 spec issue，無 GitHub 遠端則本地）、三軸 review（改到介面時加 UI/UX 軸，並告訴審查者前後端等相關程式碼在哪）、目標專案文檔蒸餾與實作交接、一個指令串接 grill 到 to-docs（implement 在 fresh-context subagent、review 在新 session，全量與重的測試等全部完成或接近完成才跑，改過的畫面用每種身分走一遍，commit、push 等制式詢問整個 session 只問一次，review 與 grill 可加不同廠商的 agent、同一任務最多審三次；Jev 開啟時由 Jev 決定可略步驟與實作 subagent 的 skills）、版本規劃與放行（建立 milestone 排範圍，放行前檢查未完成的 P0 到 P2、CI、跨 repo 前置並審整版改動，給出依序的上版步驟，上線後收尾；不執行部署）、session 回顧與使用者啟用的 Jev skills／subagent 模型及 effort 決策；每個獨立子任務只問一次並重用。Claude 原生整合支援手動排除模型；Codex 支援 Markdown 技能命令並讀回實際旗標。開關跨 session 保存（Claude 含排除清單），合併路由以收據核對派送，未知額度仍可路由。",
   "author": {
     "name": "Shuaigle",
     "url": "https://github.com/Shuaigle"
@@ -9,7 +9,7 @@
   "homepage": "https://github.com/Shuaigle/skills",
   "repository": "https://github.com/Shuaigle/skills",
   "license": "MIT",
-  "keywords": ["skills", "grill", "interactive-questions", "logic-prototype", "ui-demo", "browser-qa", "code-review", "ux-review", "retrospective", "tdd", "spec", "tickets", "debugging", "adr", "skill-authoring", "jev", "user-invoked", "model-routing", "skill-routing", "multi-select", "subagent-routing", "claude-mods", "codex-hooks", "decision-cache", "effort-routing", "model-exclusions", "routing-receipts", "persistent-flags", "markdown-controls", "flag-verification", "simple-design", "github-issues", "spec-issues", "managed-spec-blocks", "issue-tickets", "project-docs", "implementation-handoff", "deliver", "dev-workflow"],
+  "keywords": ["skills", "grill", "interactive-questions", "logic-prototype", "ui-demo", "browser-qa", "code-review", "ux-review", "retrospective", "tdd", "spec", "tickets", "debugging", "adr", "skill-authoring", "jev", "user-invoked", "model-routing", "skill-routing", "multi-select", "subagent-routing", "claude-mods", "codex-hooks", "decision-cache", "effort-routing", "model-exclusions", "routing-receipts", "persistent-flags", "markdown-controls", "flag-verification", "simple-design", "github-issues", "spec-issues", "managed-spec-blocks", "issue-tickets", "project-docs", "implementation-handoff", "deliver", "release", "milestones", "dev-workflow"],
   "skills": [
     "./skills/grill",
     "./skills/prototype-logic",
@@ -20,6 +20,7 @@
     "./skills/review",
     "./skills/to-docs",
     "./skills/deliver",
+    "./skills/release",
     "./skills/retro",
     "./skills/tdd",
     "./skills/diagnosing-bugs",

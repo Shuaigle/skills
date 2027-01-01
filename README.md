@@ -1,6 +1,6 @@
 # Skills
 
-15 個 agent skills。取自 [mattpocock/skills](https://github.com/mattpocock/skills)，融入 [shadcn/improve](https://github.com/shadcn/improve) 的計畫紀律：grill 系列四合一，repo 有 GitHub 遠端時優先在原票加入／更新 spec 區塊，無原票才新建 spec issue，ticket 一票一個 issue；無 GitHub 遠端則寫入 `.scratch/`；要求自足、可跑的驗證準則、STOP 條件與 drift check（先確認計畫仍符合程式碼）。
+16 個 agent skills。取自 [mattpocock/skills](https://github.com/mattpocock/skills)，融入 [shadcn/improve](https://github.com/shadcn/improve) 的計畫紀律：grill 系列四合一，repo 有 GitHub 遠端時優先在原票加入／更新 spec 區塊，無原票才新建 spec issue，ticket 一票一個 issue；無 GitHub 遠端則寫入 `.scratch/`；要求自足、可跑的驗證準則、STOP 條件與 drift check（先確認計畫仍符合程式碼）。
 
 每個 skill 附 `SKILL.md`（Agent Skills 標準）與 `agents/openai.yaml`（Codex metadata），Claude Code 與 Codex 裝完即用。
 
@@ -56,6 +56,7 @@ cd skills && ./scripts/link-skills.sh
 | [review](./skills/review/SKILL.md) | model | 在沒寫過這段 code 的 session 三軸審 diff（含未 commit 與 untracked）：Spec、Correctness、Standards 分開報告，改到介面時加 UI/UX 軸，只查這次改動碰得到的維度；作者的設計文件只當待驗證的說法；brief 寫明前後端另一端、共用 schema 等相關程式碼的位置與版本，讓審查者對照兩邊；逐條開檔驗證，外部 review 意見也走同一套；只跑相關測試，不跑全量；每個 session 由使用者決定要不要加不同廠商的 agent，同一任務最多審三次（Claude Code 找 Codex，Codex 找 Claude）唯讀同審，對方達用量上限就停止呼叫 |
 | [to-docs](./skills/to-docs/SKILL.md) | user | 從完成的實作脈絡與 commits 蒸餾術語、決策，寫進實作目標專案的既有文檔，並確認專案指示檔有一行指向這些記錄；支援 issue 或本地規劃來源，文檔獨立 commit |
 | [deliver](./skills/deliver/SKILL.md) | user | 一個指令串接 grill → to-spec →（視規模）to-tickets → implement → review → 全量檢查一次 → to-docs；保留各步驟的確認點，commit、push、review 修正範圍等制式詢問整個 session 只問一次，各票的問題集中問、答過的沿用；implement 由 fresh-context subagent 逐票執行，review 在沒寫過 code 的新 session 跑，to-docs 回原 session；Jev 的 skill 決策開啟時，由 Jev 決定 grill、to-tickets、review、to-docs 跑或略過，並替實作 subagent 挑 skills；中斷後給 spec 位置續跑 |
+| [release](./skills/release/SKILL.md) | model | 管一個 repo 的一個版本：排範圍並建立 milestone；放行前以唯讀腳本加人工核對，未完成的 P0 到 P2、CI 沒綠、跨 repo 前置沒上線、repo 自己的關卡沒過都擋下，並審整版改動；回報結論與依序的上版步驟；上線後核對 tag、GitHub Release、剩餘 issue 與 milestone。GitHub 的變更都列成一張清單確認一次；部署照各 repo 的文件做，不在這個 skill 裡 |
 | [retro](./skills/retro/SKILL.md) | model | 問到「當初為何沒發現」或「如何避免再發生」時，從 session 的實際摩擦提出 agent 環境改善；機械錯誤優先變成自動檢查，判斷問題才補規範 |
 | [tdd](./skills/tdd/SKILL.md) | model | 紅綠循環；seam（模組介面所在、測試穿過的位置）先議定，只測外部行為 |
 | [diagnosing-bugs](./skills/diagnosing-bugs/SKILL.md) | model | 先建 tight feedback loop（可快速重現的明確紅綠訊號），再查原因 |
@@ -79,7 +80,7 @@ Claude 原生 mod 載入後，只有 `subagent` 開啟時由 mod 在預定 spawn
 
 Claude 內建 Agent 工具在 `2.1.292+` 支援非 fork 的逐次 effort。兩項全開時，agent 對 child unit 一次批次詢問 skill＋模型／effort 選項；每個模型只列一次，由 `claude_route.py begin` 配上五種 effort 再問 Jev（設了 `CLAUDE_CODE_EFFORT_LEVEL` 時只選模型），選出的組合填入 `Agent.model`／`Agent.effort`，skills 放入 brief。Agent 透過 `claude_route.py begin` 詢問並取得收據，把收據的 `brief_line` 原樣放進 brief；mod 在 spawn 時核對收據，缺收據、收據過期（30 分鐘）、已被其他 spawn 用過，或模型／effort／brief 行不符就拒絕派送，不再問第二次。API 或回應驗證失敗時寫失敗收據，整批沿用原設定，可與「沒跑」區分。收據存在使用者私有暫存目錄、以 session 分開，不含金鑰、任務或 prompt。只開 `skill` 或本地工作由 agent 選 skills 並重用。旗標與排除清單存在 plugin store（`$.store`），session 開始、`/clear` 與 mod 重載時還原；執行中的 session 只在開始時讀取。詳見 [Claude 路由](./skills/jev/references/claude-native.md)。
 
-典型流程：`grill docs` 對齊 → `to-spec` 出規格 → `to-tickets` 拆票 → `implement` 實作（內部走 `tdd`）→ 換 session（最好換模型）跑 `review` → `to-docs` 沉澱 → 卡住用 `diagnosing-bugs`。
+一個版本的前後用 `release`：開發前排 milestone，上版前放行，上線後收尾。單一功能的典型流程：`grill docs` 對齊 → `to-spec` 出規格 → `to-tickets` 拆票 → `implement` 實作（內部走 `tdd`）→ 換 session（最好換模型）跑 `review` → `to-docs` 沉澱 → 卡住用 `diagnosing-bugs`。
 
 討論中需要可執行證據時，用 `prototype-logic` 驗證一個問題，再回到 grill 或 spec。原型是暫存施工架，模擬通過不代表 production 已驗證。工作中反覆卡住或出錯後，可用 `retro` 回顧環境；它只提建議，不直接套用。
 
