@@ -35,6 +35,8 @@ The **full checks** are lint, the build, and the whole test suite, including eve
 
 Put `python3 scripts/heavy_tests.py run`, resolved from this skill's folder, in front of every heavy test command: it waits for heavy tests from other sessions, so only one runs on the machine. The plugin's hook refuses the ones it recognises without it. Afterwards shut down the simulators, browsers, servers, and containers you started.
 
+When the work changed an interface, the full checks include a **walkthrough**: open each changed screen in the running app as every role that can reach it, such as a first-time guest, a signed-in user, and an admin, and complete its main action. Use `browser-qa` for a web app and the simulator or device tools for a native one. List each screen and role as passed, failed, or not run with the reason, such as no test account; not run does not block the task.
+
 The full checks also verify every acceptance criterion that names one of their commands. Until they run, leave that box `[ ]` and list it in the handoff as waiting for them. That one run also stands in for a project rule to run the whole suite before finishing or committing, so commit each ticket on its focused checks. Commit and push hooks still run as configured.
 
 Done = every acceptance criterion verified by running its command, not by judgement, or listed as waiting for the full checks. Tick a criterion's checkbox once its command has run and the output matched. A check that failed, or that you never ran, stays `[ ]`.
@@ -52,7 +54,7 @@ Report a handoff for each affected project:
 - The target repo and working tree; keep private absolute paths out of public artifacts.
 - The spec/ticket URLs or local paths, when present.
 - The implementation commits, or an explicit statement that the work is uncommitted.
-- The checks that passed and their commands, the boxes waiting for the full checks, remaining blockers, and decisions that may deserve project documentation.
+- The checks that passed and their commands, the walkthrough results, the boxes waiting for the full checks, remaining blockers, and decisions that may deserve project documentation.
 - The **related code** in other repos that this work calls or serves: its checkout path, branch and commit, and the files that matter. The reviewer starts there.
 - When tickets remain, a **reading list**: the repo-relative path of each file you changed or had to understand, with its line ranges and what they hold.
 - Existing project documentation locations, when known; otherwise let `to-docs` discover them.

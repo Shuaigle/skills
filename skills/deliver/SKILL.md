@@ -19,10 +19,11 @@ Run each step by reading its `SKILL.md` and following it. Keep every checkpoint 
 | `docs` | New run; step 1 uses `grill docs` |
 | spec issue URL or path | Resume (see below) |
 
-Before step 1, or before the first step of a resumed run, settle these [session settings](../grill/references/SESSION-SETTINGS.md) with the available question tool: commit, review fixes, other vendor and, when the repo uses issues, finished issues.
+Before step 1, or before the first step of a resumed run, settle these [session settings](../grill/references/SESSION-SETTINGS.md) with the available question tool: commit, push, review fixes, other vendor and, when the repo uses issues, finished issues.
 
 - **Commit yes**: commit on the current branch: one implementation commit per ticket (one in total without tickets), review fixes, and documentation in its own commit.
 - **Commit no**: at the first commit point, stop and report the diff. The user commits and resumes.
+- **Push yes**: this session pushes the branch once, after the run's last commit. Workers never push.
 
 ## Steps
 

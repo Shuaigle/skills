@@ -1,7 +1,6 @@
 ---
 name: retro
-description: Review a coding session and suggest concrete improvements to the agent's environment.
-disable-model-invocation: true
+description: Review a coding session and suggest concrete improvements to the agent's environment. Use when the user asks why a mistake was not caught earlier, or how to keep it from happening again.
 ---
 
 # Retro
@@ -10,7 +9,7 @@ Review the session the user names, or the current conversation by default. Propo
 
 ## Process
 
-1. **Read the evidence.** Use the session's messages, commands, results, and diffs. If another session is named, read its relevant history through the available conversation tools or logs. If that source is unavailable, report the gap. Reference locations and credential types; redact secrets and personal data from excerpts.
+1. **Read the evidence.** Use the session's messages, commands, results, and diffs. If another session is named, read its relevant history through the available conversation tools or logs. If that source is unavailable, report the gap. Reference locations and credential types; redact secrets and personal data from excerpts. For a defect that shipped, start from the commit that introduced it and the session, ticket, or review behind that commit.
 
 2. **Check the environment.** Read the affected repo's instructions, documented standards, task-runner commands, and CI or hooks where relevant. Find existing checks before proposing another one. Distinguish a missing check from one that exists but was skipped, broken, or never connected to the workflow.
 

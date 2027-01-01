@@ -1,5 +1,0 @@
-interface:
-  display_name: "Handoff"
-  short_description: "Compact a conversation for the next agent"
-policy:
-  allow_implicit_invocation: false
